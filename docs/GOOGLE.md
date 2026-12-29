@@ -42,7 +42,7 @@ With pageless enabled, the exporter requests `documentStyle.documentFormat.docum
 
 Public [Docs discovery](https://docs.googleapis.com/$discovery/rest?version=v1) and [Drive discovery](https://www.googleapis.com/discovery/v1/apis/drive/v3/rest) were queried without credentials. They exposed the [pageless enum](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents#DocumentFormat), document style updates, multipart creation and per-file scope. The Docs request schema had no equation writer. Automated tests inspect real generated DOCX bytes and exercise simulated API responses. **Live consent, uploads, layout and Google equation editability remain unverified.**
 
-1. Open the extension from Chrome's toolbar and choose **Try sample** to load the scientific fixture in the editor. Use a disposable folder. Try a single response first, then the complete sample. Run both modes with distinct titles. Keep the local Word and print outputs for comparison.
+1. On ChatGPT, open the export settings gear and choose **Try sample** to load the scientific fixture in the editor. Use a disposable folder. Try a single response first, then the complete sample. Run both modes with distinct titles. Keep the local Word and print outputs for comparison.
 2. Verify the destination folder, native Google Docs file type, selected turns, heading styles, links, code, diagram, table structure and pageless setting. Reload the document and repeat.
 3. For each expression compare the visual result character by character with its original source. In a disposable copy, click inside the equation and change one subscript or operand. Check that Docs exposes its equation controls, the change stays inside the formula and it survives reload. Mark embedded images and literal text separately.
 4. Record date, Chrome version, test type, returned equation count, observed representation, visual correctness and editability. Use one expression per Doc to isolate any count discrepancy. Never record account information or tokens.
@@ -65,4 +65,3 @@ Public [Docs discovery](https://docs.googleapis.com/$discovery/rest?version=v1) 
 - **401** clears the rejected cached token. Start another export only after checking Drive for an existing result.
 - **Upload uncertainty, partial output or failed readback** requires checking Drive and any document URL shown. The exporter never retries creation automatically. Large uploads use a resumable session with a single binary transfer. An interrupted transfer requires a new export.
 - **Missing or changed source** means the imported file could not be confirmed. Review its appendix and use the direct source mode for a reliable text comparison.
-
