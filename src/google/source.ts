@@ -10,7 +10,7 @@ import type {
 } from "../model";
 
 type TextRun = Extract<Inline, { type: "text" }>;
-type Part = Inline & { marker?: boolean };
+type Part = Inline & { marker?: boolean; cellKind?: Category };
 type Paragraph = { kind: Category; indent: number; children: Part[] };
 
 function literal(text: string): TextRun {
@@ -54,8 +54,12 @@ function paragraphs(
               if (i) children.push(marker(" · "));
               for (const node of p.children)
                 children.push(
-                  node.type === "text" && cell.header
-                    ? { ...node, bold: true }
+                  node.type === "text"
+                    ? {
+                        ...node,
+                        bold: cell.header || node.bold,
+                        cellKind: node.cellKind ?? p.kind,
+                      }
                     : node,
                 );
             });
@@ -133,10 +137,97 @@ export function describe(doc: ExportDocument) {
 }
 export type Description = ReturnType<typeof describe>;
 
+// Use canonical decomposition without compatibility folding. Mathematical
+// alphabets must remain distinct from ordinary letters.
+export const normalizeText = (s: string) =>
+  s.normalize("NFD").replace(/\s+/gu, " ");
+
+export type TextMatch = {
+  kind: Category;
+  run: TextRun;
+  start: number;
+  end: number;
+};
+function textMatches(
+  description: Description,
+  body: string,
+  sourceEquations: number[],
+) {
+  const visible = normalizeText(body).trim();
+  const matches: TextMatch[] = [];
+  const warnings: string[] = [];
+  const fallbacks = new Set(sourceEquations);
+  let cursor = 0,
+    index = 0,
+    extra = false,
+    spacing = false;
+  const advance = (start: number, length: number) => {
+    if (visible.slice(cursor, start).trim()) extra = true;
+    cursor = start + length;
+  };
+  for (const { kind, children } of description.lines) {
+    let previous: string | undefined;
+    for (const run of children) {
+      if (run.type !== "text" || run.marker) previous = undefined;
+      // Literal fallbacks occupy body text too. Advance past the entire
+      // source so a later label cannot match a letter in the formula.
+      if (run.type === "math") {
+        index++;
+        if (!fallbacks.has(index)) continue;
+        const source = [run.tex, run.mathml]
+          .filter(Boolean)
+          .map((s) => normalizeText("[Equation source: " + s + "]"))
+          .map((s) => ({ start: visible.indexOf(s, cursor), length: s.length }))
+          .filter((m) => m.start >= 0)
+          .sort((a, b) => a.start - b.start)[0];
+        if (source) advance(source.start, source.length);
+        else
+          warnings.push(
+            "Equation " +
+              index +
+              " was exported as source, but its inline source could not be confirmed. Check the appendix.",
+          );
+        continue;
+      }
+      if (run.type !== "text" || run.marker) continue;
+      const value = normalizeText(run.text);
+      const expected = value.trim();
+      if (!expected) {
+        if (previous !== undefined) previous += value;
+        continue;
+      }
+      const start = visible.indexOf(expected, cursor);
+      if (start < 0) return;
+      // Preserving individual styled runs is insufficient if a space
+      // disappears between them and joins two neighboring numbers.
+      const separated = start > cursor;
+      if (
+        previous !== undefined &&
+        !visible.slice(cursor, start).trim() &&
+        (previous.endsWith(" ") || value.startsWith(" ")) !== separated
+      )
+        spacing = true;
+      previous = value;
+      advance(start, expected.length);
+      matches.push({ kind: run.cellKind ?? kind, run, start, end: cursor });
+    }
+  }
+  if (spacing)
+    warnings.push(
+      "Spaces changed between adjacent text runs. Check numbers and labels in the saved Doc.",
+    );
+  if (extra || visible.slice(cursor).trim())
+    warnings.push(
+      "Google returned additional body text. Check for changed values, inserted symbols or flattened content.",
+    );
+  return { matches, warnings };
+}
+
 export function checkConversion(
   description: Description,
   savedText: string,
   url: string,
+  sourceEquations: number[] = [],
 ) {
   // DOCX soft breaks can become vertical tabs in Docs.
   const text = "\n" + savedText.replace(/\v|\r\n?/g, "\n") + "\n";
@@ -164,23 +255,14 @@ export function checkConversion(
   }
   // Compare visible text nodes in order, excluding the appendix, automatic
   // numbering and the textual separators used only in source mode.
-  const normalize = (s: string) => s.normalize().replace(/\s+/g, " ").trim();
-  const visible = normalize(body);
-  let cursor = 0;
-  for (const { children } of description.lines)
-    for (const run of children) {
-      if (run.type !== "text" || run.marker) continue;
-      const expected = normalize(run.text);
-      if (!expected) continue;
-      const at = visible.indexOf(expected, cursor);
-      if (at < 0)
-        throw new Error(
-          "Some document text was lost or changed during conversion. Check " +
-            url +
-            " and try source mode.",
-        );
-      cursor = at + expected.length;
-    }
+  const comparison = textMatches(description, body, sourceEquations);
+  if (!comparison)
+    throw new Error(
+      "Some document text was lost or changed during conversion. Check " +
+        url +
+        " and try source mode.",
+    );
+  return comparison;
 }
 
 const pt = (magnitude: number) => ({ magnitude, unit: "PT" });

@@ -31,7 +31,7 @@ type Review = Record<(typeof checks)[number], boolean> & {
   date: string;
   status: keyof typeof labels;
 };
-const live: Record<string, Review> = existsSync(liveFile)
+const live: Partial<Record<string, Review>> = existsSync(liveFile)
   ? JSON.parse(readFileSync(liveFile, "utf8"))
   : {};
 // Only synthetic reference data enters this digest. A future converter change
@@ -134,7 +134,9 @@ function inspect(slice: string, xml: string, id: string) {
   const names: string[] = [];
   const stack: { name: string; slots: number }[] = [];
   const arity = new Map<string, number>([
+    ["\\text", 1],
     ["\\frac", 2],
+    ["\\binomab", 2],
     ["\\limab", 2],
     ["\\rbracelr", 1],
     ["\\sbracelr", 1],
@@ -189,6 +191,9 @@ function inspect(slice: string, xml: string, id: string) {
     log: "log",
     ln: "ln",
     Delta: "\u0394",
+    Sigma: "Σ",
+    Phi: "Φ",
+    Omega: "Ω",
     hbar: "\u210f",
     partial: "∂",
     rightarrow: "→",
@@ -215,6 +220,7 @@ function inspect(slice: string, xml: string, id: string) {
       .replace(/\s+/gu, "");
   const pairs: Record<string, string> = {
     rbracelr: "()",
+    binomab: "()",
     sbracelr: "[]",
     bracelr: "{}",
     abs: "\u2223\u2223",
@@ -235,11 +241,17 @@ function inspect(slice: string, xml: string, id: string) {
       operands += "\u2192";
     else if (text.charCodeAt(i) >= 32) operands += text[i];
   }
-  expect(normalize(operands)).toBe(
-    normalize(source.documentElement.textContent ?? ""),
-  );
+  let expected = source.documentElement.textContent ?? "";
+  if (id === "GEN13") {
+    // The empty operator + spacing run emitted by KaTeX \colon contains
+    // this invisible separator immediately before the visible colon.
+    expect(expected).toContain("\u2009\u2063:");
+    expected = expected.replace("\u2009\u2063:", "\u2009:");
+  }
+  expect(normalize(operands)).toBe(normalize(expected));
   for (const [tag, command] of [
-    ["mfrac", "\\frac"],
+    ['mfrac:not([linethickness="0px"])', "\\frac"],
+    ['mfrac[linethickness="0px"]', "\\binomab"],
     ["msqrt", "\\sqrt"],
     ["mroot", "\\rootof"],
   ]) {
@@ -263,8 +275,34 @@ function inspect(slice: string, xml: string, id: string) {
   if (id === "GEN01") {
     expect(text).not.toContain("X");
     expect(names.filter((name) => name === "\\subscript")).toHaveLength(3);
+    expect(names.filter((name) => name === "\\text")).toHaveLength(4);
     expect(names).toContain("\\rightarrow");
   }
+  if (id === "STA17") expect(text).toContain("\x19for\u00a0odd\u00a0\x1bn");
+  if (id === "ORG20") expect(text).toBe("\x1a\x19(R)-2-butanol\x1b\x1e");
+  if (id === "LIN19")
+    expect(text).toContain("\x19rank\x1b(A)+\x19dim\x1b(\x19ker\x1bA)");
+  if (id === "PCH05")
+    expect(names).toEqual(["\\subscript", "\\text", "\\ln", "\\Omega"]);
+  const literalRuns = functions.flatMap((f, i) => {
+    if (f?.eqfs_c !== "\\text") return [];
+    expect(text[i]).toBe("\x19");
+    const literal = text.slice(i + 1, text.indexOf("\x1b", i + 1));
+    expect(literal.trim()).not.toBe("");
+    expect(literal).not.toMatch(/\p{Cc}/u);
+    return [literal];
+  });
+  const chemistry: Record<string, string[]> = {
+    GEN03: ["Fe"],
+    GEN13: ["Ne"],
+    GEN22: ["H", "O", "l", "H", "aq", "OH", "aq"],
+    GEN23: ["C", "O", "CO", "g"],
+    GEN24: ["Fe", "II", "Fe", "III", "e"],
+    GEN25: ["mol", "L"],
+    GEN26: ["Fe", "III"],
+    GEN27: ["NaCl", "s", "Na", "aq", "Cl", "aq"],
+  };
+  if (chemistry[id]) expect(literalRuns).toEqual(chemistry[id]);
 }
 
 describe("Google Docs clipboard corpus", () => {
@@ -296,6 +334,7 @@ function validateReviews() {
   // Only allow dated, per-expression attestations. No free-form notes, account
   // details, document identifiers, or copied clipboard records in this file.
   for (const [id, review] of Object.entries(live)) {
+    if (!review) throw Error("Missing review " + id);
     expect(outcomes.has(id)).toBe(true);
     expect(Object.keys(review).sort()).toEqual(
       [...checks, "date", "status"].sort(),
@@ -315,7 +354,11 @@ function validateReviews() {
   }
 }
 function matrix() {
-  const statuses = cases.map(({ id }) => live[id]?.status ?? "unverified");
+  const statuses = cases.map(
+    ({ id }) =>
+      live[id]?.status ??
+      (outcomes.get(id) === "Prepared" ? "unverified" : "blocked"),
+  );
   const prepared = [...outcomes.values()].filter(
     (value) => value === "Prepared",
   ).length;
@@ -338,6 +381,9 @@ function matrix() {
     "",
     "| Status | Cases | Evidence |",
     "| --- | ---: | --- |",
+    "| Blocked before paste | " +
+      statuses.filter((s) => s === "blocked").length +
+      " | [Reasons and attempted alternatives](DOCS-REJECTIONS.md). |",
     ...Object.entries(labels).map(
       ([key, label]) =>
         "| " +
@@ -355,6 +401,8 @@ function matrix() {
         }[key] +
         " |",
     ),
+    "",
+    "Live checks include batch pastes into a disposable Doc with one native equation per line. Each result was visually checked and separately edited. The original and edited selections were compared per equation against the expected character stream and native functions. The packaged button is also checked separately on each case in Chromium.",
     "",
     "See [live observations and the packaged button probe](COMPATIBILITY.md#native-google-docs-clipboard) for the test procedure and limitations.",
     "",
@@ -406,7 +454,9 @@ function matrix() {
               : "") +
             " · " +
             review.date
-          : "Unverified") +
+          : local === "Prepared"
+            ? "Unverified"
+            : "[Blocked](DOCS-REJECTIONS.md)") +
         " |",
     );
   }

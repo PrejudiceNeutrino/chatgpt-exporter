@@ -32,6 +32,33 @@ const symbols = new Map(
 );
 // Tested as native symbol records, separate from general text styling.
 const operators = new Set(["sin", "cos", "tan", "ln", "log", "exp"]);
+const uprightSymbols = new Map([
+  ["ℏ", "hbar"],
+  ["Δ", "Delta"],
+  ["Σ", "Sigma"],
+  ["Φ", "Phi"],
+  ["Ω", "Omega"],
+]);
+function variantOf(el: Element) {
+  return el.closest("[mathvariant]")?.getAttribute("mathvariant");
+}
+
+// MathML mi defaults to italic for a single letter and upright for names.
+// Only combine simple literal runs. Symbols and mathematical alphabets
+// retain their own native representations.
+function uprightName(el: Element) {
+  if (el.localName !== "mi") return;
+  const value = el.textContent ?? "";
+  const variant = variantOf(el);
+  if (
+    (variant === "normal" || (!variant && [...value].length > 1)) &&
+    !uprightSymbols.has(value) &&
+    value !== "ℓ" &&
+    /^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*$/u.test(value) &&
+    /\p{L}/u.test(value)
+  )
+    return value;
+}
 const accents = new Map(
   Object.entries({
     "\u02d9": "dot",
@@ -136,6 +163,30 @@ const required: Record<string, number> = {
   munderover: 3,
 };
 const tokenNames = new Set(["mi", "mn", "mo", "mtext"]);
+// KaTeX's binomial has exactly two slots inside a single pair of scalable
+// parentheses. Other zero-rule fractions can mean a different stacked layout.
+function isBinomial(fraction: Element) {
+  const row = fraction.parentElement;
+  if (
+    fraction.localName !== "mfrac" ||
+    fraction.attributes.length !== 1 ||
+    fraction.getAttribute("linethickness") !== "0px" ||
+    fraction.childElementCount !== 2 ||
+    row?.localName !== "mrow" ||
+    row.attributes.length ||
+    row.childElementCount !== 3 ||
+    row.children[1] !== fraction ||
+    row.closest("[mathvariant]")
+  )
+    return false;
+  const fence = (node: Element, value: string) =>
+    node.localName === "mo" &&
+    node.attributes.length === 1 &&
+    node.getAttribute("fence") === "true" &&
+    node.textContent === value;
+  return fence(row.children[0], "(") && fence(row.children[2], ")");
+}
+
 function audit(el: Element, depth = 0) {
   const tag = el.localName;
   if (
@@ -205,7 +256,7 @@ function audit(el: Element, depth = 0) {
       continue;
     if (
       tag === "mfrac" &&
-      ((name === "linethickness" && v === "medium") ||
+      ((name === "linethickness" && (v === "medium" || isBinomial(el))) ||
         (name === "bevelled" && v === "false"))
     )
       continue;
@@ -229,6 +280,94 @@ function phantom(el: Element | undefined) {
   );
 }
 
+// KaTeX renders \colon with an empty spacing operator and an invisible
+// separator. Consume the separator only in this exact presentation sequence.
+function normalizeColon(root: Element) {
+  for (const spacer of root.querySelectorAll('mo[rspace="0.17em"]')) {
+    const gap = spacer.nextElementSibling;
+    const colon = gap?.nextElementSibling;
+    if (
+      spacer.namespaceURI === root.namespaceURI &&
+      colon?.nextElementSibling?.matches('mspace[width="0.3333em"]') &&
+      spacer.getAttribute("lspace") === "0em" &&
+      spacer.attributes.length === 2 &&
+      !spacer.hasChildNodes() &&
+      spacer.previousElementSibling?.matches('mspace[width="0.1111em"]') &&
+      gap?.localName === "mtext" &&
+      !gap.attributes.length &&
+      !gap.children.length &&
+      gap.textContent === "\u2009\u2063" &&
+      colon?.localName === "mo" &&
+      colon.textContent === ":"
+    ) {
+      gap.textContent = "\u2009";
+      spacer.remove();
+    }
+  }
+}
+
+// mhchem duplicates each left index in an invisible sizing slot, then
+// offsets a visible pair. Collapse only the exact pair, with identical
+// numeric values. Never discard arbitrary phantom or negative-space content.
+function normalizeIsotopes(root: Element) {
+  const markers = root.querySelectorAll(
+    'msubsup > mpadded[depth="0px"]:nth-child(2)',
+  );
+  if (markers.length > 64)
+    throw new UnsupportedEquation("Too many isotope slots");
+  for (const marker of markers) {
+    const first = marker.parentElement!;
+    const visible = first.nextElementSibling;
+    const sub = marker.textContent ?? "";
+    const sup = marker.nextElementSibling?.textContent ?? "";
+    if (!visible || !/^\d{1,3}$/.test(sub) || !/^\d{1,3}$/.test(sup)) continue;
+    const base =
+      '<mpadded width="0px"><mphantom><mi>X</mi></mphantom></mpadded>';
+    const sizing = (n: string) =>
+      '<mpadded height="0px" depth="0px"><mphantom><mn>' +
+      n +
+      "</mn></mphantom></mpadded>";
+    const strut =
+      '<mpadded width="0px"><mphantom><mn>2</mn></mphantom></mpadded>';
+    const offset = '<mpadded lspace="-1width" width="0px">';
+    const reference = new DOMParser().parseFromString(
+      '<math xmlns="http://www.w3.org/1998/Math/MathML"><msubsup>' +
+        base +
+        sizing(sub) +
+        sizing(sup) +
+        "</msubsup>" +
+        "<msubsup>" +
+        base +
+        "<mrow>" +
+        strut +
+        offset +
+        '<mpadded height="0px"><mn>' +
+        sub +
+        "</mn></mpadded></mpadded></mrow>" +
+        '<mrow><mpadded height="0px">' +
+        strut +
+        "</mpadded>" +
+        offset +
+        "<mn>" +
+        sup +
+        "</mn></mpadded></mrow></msubsup>" +
+        "<msubsup><mrow/><mn>" +
+        sub +
+        "</mn><mn>" +
+        sup +
+        "</mn></msubsup></math>",
+      "application/xml",
+    ).documentElement;
+    if (
+      !first.isEqualNode(reference.children[0]) ||
+      !visible.isEqualNode(reference.children[1])
+    )
+      continue;
+    first.replaceWith(reference.children[2]);
+    visible.remove();
+  }
+}
+
 export function docsEquation(xml: string) {
   if (!xml || xml.length > 1_000_000 || /<!DOCTYPE|<!ENTITY/i.test(xml))
     throw new UnsupportedEquation("Invalid MathML");
@@ -246,10 +385,13 @@ export function docsEquation(xml: string) {
     throw new UnsupportedEquation(
       "Left-hand isotope indices need a visual copy",
     );
-  audit(root);
+
   const tex =
     root.querySelector("semantics > annotation")?.textContent?.trim() ?? "";
   const chemistry = /^\\ce\s*\{/.test(tex) && tex.endsWith("}");
+  if (chemistry) normalizeIsotopes(root);
+  normalizeColon(root);
+  audit(root);
   if (chemistry && /<<=>|<=>>/.test(tex))
     throw new UnsupportedEquation("Asymmetric reaction arrows");
   let text = "\x1a";
@@ -257,6 +399,14 @@ export function docsEquation(xml: string) {
   function mark(name: string, token: string) {
     functions[text.length] = { eqfs_c: "\\" + name };
     text += token;
+  }
+  // A Docs text function is one literal argument inside the equation.
+  // Control characters or nested function markers would corrupt its slots.
+  function upright(value: string) {
+    if (!value.trim() || /[\p{C}\p{Zl}\p{Zp}]/u.test(value))
+      throw new UnsupportedEquation("Unsafe native text argument");
+    mark("text", "\x19");
+    text += value + "\x1b";
   }
   function group(name: string, args: (Element | Element[] | undefined)[]) {
     mark(name, "\x19");
@@ -301,22 +451,61 @@ export function docsEquation(xml: string) {
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const name = item.textContent ?? "";
+      // Numeric left scripts on an empty base immediately before an element.
+      // Never infer a missing base in an arbitrary expression.
+      if (
+        item.localName === "msubsup" &&
+        (!variantOf(item) || variantOf(item) === "normal") &&
+        item.firstElementChild?.matches("mrow:empty") &&
+        !item.firstElementChild.attributes.length &&
+        Array.from(item.children)
+          .slice(1)
+          .every(
+            (n) => n.localName === "mn" && /^\d+$/.test(n.textContent ?? ""),
+          ) &&
+        items[i + 1]?.matches('mi[mathvariant="normal"]') &&
+        /^[A-Z]$/.test(items[i + 1].textContent ?? "")
+      ) {
+        group("subsuperscript", [
+          undefined,
+          item.children[1],
+          item.children[2],
+        ]);
+        continue;
+      }
+      const next = items[i + 1];
       if (
         item.localName === "mi" &&
-        operators.has(name) &&
-        !item.closest("[mathvariant]") &&
-        items[i + 1]?.localName === "mo" &&
-        items[i + 1].textContent === "\u2061" &&
-        !items[i + 1].hasAttribute("mathvariant")
+        next?.localName === "mo" &&
+        next.textContent === "\u2061" &&
+        !next.attributes.length &&
+        /^[A-Za-z]+$/.test(name) &&
+        uprightName(item)
       ) {
-        mark(name, "\x1f");
+        if (operators.has(name)) mark(name, "\x1f");
+        else upright(name);
         i++;
         continue;
       }
       // mhchem places indices beside an invisible X. Bind to the preceding
       // element in this row, never to already-emitted text from another group.
       if (!phantom(items[i + 1])) {
-        visit(item);
+        let run = uprightName(item);
+        if (!run) visit(item);
+        else {
+          while (i + 1 < items.length) {
+            const nextName = uprightName(items[i + 1]);
+            if (
+              !nextName ||
+              phantom(items[i + 2]) ||
+              items[i + 2]?.textContent === "\u2061"
+            )
+              break;
+            run += nextName;
+            i++;
+          }
+          upright(run);
+        }
         continue;
       }
       if (
@@ -363,6 +552,7 @@ export function docsEquation(xml: string) {
       case "math":
       case "mrow":
       case "mstyle":
+        if (b && isBinomial(b)) return group("binomab", Array.from(b.children));
         return sequence(Array.from(el.children));
       case "mpadded":
         if (
@@ -384,26 +574,27 @@ export function docsEquation(xml: string) {
         const value = el.textContent ?? "";
         if (
           !value ||
+          (tag === "mtext" && /[\p{C}\p{Zl}\p{Zp}]/u.test(value)) ||
           /[\p{Cc}\u2061\u2063\u202a-\u202e\u2066-\u2069]/u.test(value)
         )
           break;
-        const variant = el
-          .closest("[mathvariant]")
-          ?.getAttribute("mathvariant");
+        const variant = variantOf(el);
         if (variant && variant !== "normal") {
           text += styled(value, variant);
           return;
         }
-        if (
-          variant === "normal" &&
-          tag === "mi" &&
-          (value === "\u210f" || value === "\u0394")
-        ) {
-          mark(value === "\u210f" ? "hbar" : "Delta", "\x1f");
-          return;
+        if (variant === "normal" && tag === "mi") {
+          const name = uprightSymbols.get(value);
+          if (name) return mark(name, "\x1f");
+          // U+2113 is already the requested letterlike symbol. Substituting
+          // ASCII l or a mathematical script l would change its identity.
+          if (value === "ℓ") {
+            text += value;
+            return;
+          }
         }
-        // Docs italicizes unstyled letters even when they are chemical atom
-        // names. Preserving the character alone would lose the distinction.
+        if (uprightName(el) || (tag === "mtext" && value.trim()))
+          return upright(value);
         if (
           (variant === "normal" ||
             tag === "mo" ||
@@ -424,6 +615,8 @@ export function docsEquation(xml: string) {
         const width = el.getAttribute("width");
         if (!width || /^0(?:px|em|pt)?$/.test(width)) return;
         const spaces = new Map([
+          ["0.1111em", "\u200a"],
+          ["0.3333em", "\u2004"],
           ["1em", "\u2003"],
           ["2em", "\u2003\u2003"],
           ["0.5em", "\u2002"],

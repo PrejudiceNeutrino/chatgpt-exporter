@@ -11,7 +11,7 @@ function slice(tex: string) {
   return inspect(formula(tex, true, () => {}).mathml!);
 }
 // Isolate the structural mhchem binding from the separately tested upright
-// letter limitation. Only these synthetic inputs request italic atom names.
+// letter encoding. Only these synthetic inputs request italic atom names.
 function chemicalScripts(tex: string) {
   return inspect(
     formula(tex, true, () => {}).mathml!.replaceAll(
@@ -140,9 +140,9 @@ it("never substitutes a named operator for a composite script base containing th
 });
 it.each([
   '<mi mathvariant="unknown">x</mi>',
-  '<mi mathvariant="normal">x</mi>',
-  '<mi mathvariant="normal">Γ</mi>',
-  '<mi mathvariant="normal">ω</mi>',
+  '<mi mathvariant="normal">x&#x2063;y</mi>',
+  '<mi mathvariant="normal">Γ&#x2066;</mi>',
+  '<mi mathvariant="normal">ω&#x2061;</mi>',
   '<mi mathvariant="script">δ</mi>',
   '<mi mathcolor="#ff0000">x</mi>',
   "<msup><mi>x</mi><mn>2</mn><mn>3</mn></msup>",
@@ -171,9 +171,6 @@ it.each([
   expect(() => encode(xml)).toThrow(UnsupportedEquation);
 });
 it.each([
-  "\\ce{2H2 + O2 -> 2H2O}",
-  "\\ce{NH4+ + OH- <=> NH3 + H2O}",
-  "\\mathrm{Na}^{+}",
   "\\ce{A <<=> B}",
   "\\ce{A <=>> B}",
   "\\ce{H2O ->[heat] H2 + O2}",
@@ -233,9 +230,10 @@ it("uses upright Docs function symbols only with a function application marker",
       [[1, "\\" + name]],
     ]);
   }
-  expect(() => inspect("<math><mi>sin</mi></math>")).toThrow(
-    UnsupportedEquation,
-  );
+  expect(inspect("<math><mi>sin</mi></math>")).toEqual([
+    "\x1a\x19sin\x1b\x1e",
+    [[1, "\\text"]],
+  ]);
   expect(slice("\\Delta+\\hbar")[1]).toEqual([
     [1, "\\Delta"],
     [3, "\\hbar"],
@@ -253,4 +251,222 @@ it("preserves limit operands and enclosing delimiters", () => {
     ),
   ).toEqual(["\\rbracelr", "\\sbracelr", "\\frac"]);
   expect(() => slice(String.raw`\left(x\right]`)).toThrow(UnsupportedEquation);
+});
+
+it("preserves normal Greek identifiers as symbols and exact ell beside an astral variable", () => {
+  expect(slice(String.raw`\mathbf{x}+\Sigma+\Phi+\Omega+\ell`)).toEqual([
+    "\x1a𝐱+\x1f+\x1f+\x1f+ℓ\x1e",
+    [
+      [4, "\\Sigma"],
+      [6, "\\Phi"],
+      [8, "\\Omega"],
+    ],
+  ]);
+});
+it("distinguishes Greek identifiers, operators, and inherited normal styling", () => {
+  expect(
+    inspect(
+      '<math><mstyle mathvariant="normal"><mi>Σ</mi><mi>ℓ</mi></mstyle><mi>Σ</mi><mi>l</mi><mi mathvariant="script">l</mi></math>',
+    ),
+  ).toEqual(["\x1a\x1fℓΣl𝓁\x1e", [[1, "\\Sigma"]]]);
+  expect(slice(String.raw`\Sigma+\sum_{i=1}^{n}x_i`)[1].slice(0, 2)).toEqual([
+    [1, "\\Sigma"],
+    [3, "\\sumab"],
+  ]);
+});
+it.each([
+  '<mi mathvariant="normal">l&#x200b;</mi>',
+  '<mi mathvariant="normal">Φx&#x2060;</mi>',
+  '<mo mathvariant="normal">ℓ</mo>',
+  '<mo mathvariant="normal">φ</mo>',
+])("does not infer Greek or ell support from a similar token: %s", (xml) => {
+  expect(() => encode(xml)).toThrow(UnsupportedEquation);
+});
+
+it("emits one native binomial with top and bottom operands in order", () => {
+  expect(slice(String.raw`\binom{n+1}{k-1}`)).toEqual([
+    "\x1a\x19n+1\x1dk−1\x1b\x1e",
+    [[1, "\\binomab"]],
+  ]);
+});
+it("keeps nested binomials separate from ordinary fractions and parentheses", () => {
+  const [text, fields] = slice(String.raw`\frac{\binom{n}{\binom{b}{c}}}{2}`);
+  expect(text).toBe("\x1a\x19\x19n\x1d\x19b\x1dc\x1b\x1b\x1d2\x1b\x1e");
+  expect(fields).toEqual([
+    [1, "\\frac"],
+    [2, "\\binomab"],
+    [5, "\\binomab"],
+  ]);
+  expect(slice(String.raw`\left(\frac{n}{k}\right)`)[1]).toEqual([
+    [1, "\\rbracelr"],
+    [2, "\\frac"],
+  ]);
+});
+const stack = '<mfrac linethickness="0px"><mi>n</mi><mi>k</mi></mfrac>';
+const binomial =
+  '<mrow><mo fence="true">(</mo>' + stack + '<mo fence="true">)</mo></mrow>';
+it.each([
+  stack,
+  binomial.replace("0px", "0"),
+  binomial.replace("0px", "0em"),
+  binomial.replace("0px", "1px"),
+  binomial.replace("<mfrac", '<mfrac bevelled="false"'),
+  binomial.replace("(", "[").replace(")", "]"),
+  binomial.replace("(", "{"),
+  binomial.replace('fence="true"', 'fence="true" stretchy="false"'),
+  binomial.replace('fence="true"', 'fence="true" lspace="0em"'),
+  binomial.replaceAll(' fence="true"', ""),
+  binomial.replace("<mfrac", "<mi>extra</mi><mfrac"),
+  binomial.replace("<mi>n</mi>", "<mrow/>"),
+  binomial.replace("<mi>k</mi>", ""),
+  binomial.replace("<mi>k</mi>", "<mi>k</mi><mi>j</mi>"),
+  binomial.replace("<mi>k</mi>", '<mi mathvariant="normal">x&#x2063;</mi>'),
+  binomial.replace("<mrow>", '<mrow mathvariant="bold">'),
+  binomial.replaceAll("mrow", "mstyle"),
+])("refuses ambiguous or malformed stacked notation: %s", (xml) => {
+  expect(() => encode(xml)).toThrow(UnsupportedEquation);
+});
+
+it.each(["x", "Γ", "ω", "l", "Φx", "Ω", "φ"])(
+  "keeps upright %s literal inside a standalone Docs text function",
+  (value) => {
+    expect(
+      inspect('<math><mi mathvariant="normal">' + value + "</mi></math>"),
+    ).toEqual(["\x1a\x19" + value + "\x1b\x1e", [[1, "\\text"]]]);
+  },
+);
+it("keeps literal text, mathematical symbols and variables distinct", () => {
+  expect(
+    inspect(
+      '<math><mtext mathvariant="normal">Σ</mtext><mi mathvariant="normal">Σ</mi><mi>Σ</mi></math>',
+    ),
+  ).toEqual([
+    "\x1a\x19Σ\x1b\x1fΣ\x1e",
+    [
+      [1, "\\text"],
+      [4, "\\Sigma"],
+    ],
+  ]);
+  expect(raw("<mi>s</mi><mi>i</mi><mi>n</mi>")).toBe("\x1asin\x1e");
+  expect(
+    raw(
+      '<mrow mathvariant="normal"><mi>F</mi><mi>e</mi><mi mathvariant="italic">x</mi><mi>B</mi><mn>2</mn></mrow>',
+    ),
+  ).toBe("\x1a\x19Fe\x1b𝑥\x19B\x1b2\x1e");
+});
+it("retains literal punctuation, mixed text, digits and spacing without converting operators inside text", () => {
+  expect(slice(String.raw`\text{(R)-2-butanol}`)).toEqual([
+    "\x1a\x19(R)-2-butanol\x1b\x1e",
+    [[1, "\\text"]],
+  ]);
+  expect(raw("<mtext>for&#xa0;odd&#xa0;</mtext><mi>n</mi>")).toBe(
+    "\x1a\x19for\u00a0odd\u00a0\x1bn\x1e",
+  );
+  expect(raw("<mtext>→</mtext><mo>→</mo>")).toBe("\x1a\x19→\x1b\x1f\x1e");
+});
+it("coalesces upright names without swallowing unrelated application markers", () => {
+  expect(slice(String.raw`\operatorname{rank}(A)+\dim(\ker A)=n`)).toEqual([
+    "\x1a\x19rank\x1b(A)+\x19dim\x1b(\x19ker\x1bA)=n\x1e",
+    [
+      [1, "\\text"],
+      [11, "\\text"],
+      [17, "\\text"],
+    ],
+  ]);
+  expect(slice(String.raw`\mathrm{A}\sin x`)).toEqual([
+    "\x1a\x19A\x1b\x1fx\x1e",
+    [
+      [1, "\\text"],
+      [4, "\\sin"],
+    ],
+  ]);
+});
+it("keeps upright text in a nested script with separate named symbols", () => {
+  expect(slice(String.raw`S=k_{\mathrm B}\ln\Omega`)).toEqual([
+    "\x1aS=\x19k\x1d\x19B\x1b\x1b\x1f\x1f\x1e",
+    [
+      [3, "\\subscript"],
+      [6, "\\text"],
+      [10, "\\ln"],
+      [11, "\\Omega"],
+    ],
+  ]);
+  expect(
+    raw(binomial.replace("<mi>k</mi>", '<mi mathvariant="normal">x</mi>')),
+  ).toBe("\x1a\x19n\x1d\x19x\x1b\x1b\x1e");
+});
+it("preserves upright atoms across native chemical scripts, coefficients and arrows", () => {
+  expect(slice(String.raw`\mathrm{Na}^{+}`)).toEqual([
+    "\x1a\x19\x19Na\x1b\x1d+\x1b\x1e",
+    [
+      [1, "\\superscript"],
+      [2, "\\text"],
+    ],
+  ]);
+  expect(slice(String.raw`\ce{2H2 + O2 -> 2H2O}`)[1]).toEqual([
+    [3, "\\subscript"],
+    [4, "\\text"],
+    [11, "\\subscript"],
+    [12, "\\text"],
+    [18, "\\rightarrow"],
+    [21, "\\subscript"],
+    [22, "\\text"],
+    [28, "\\text"],
+  ]);
+  const [text, functions] = slice(String.raw`\ce{NH4+ + OH- <=> NH3 + H2O}`);
+  expect(text).toContain("⇌");
+  expect(text).not.toContain("X");
+  expect(functions[0]).toEqual([1, "\\subsuperscript"]);
+  expect(functions[1]).toEqual([2, "\\text"]);
+});
+it.each([
+  "<mtext>&#x2061;</mtext>",
+  "<mtext>a&#x200b;b</mtext>",
+  "<mtext>&#xfeff;</mtext>",
+  "<mtext>&#x2028;</mtext>",
+  "<mtext>abc&#x2028;x</mtext>",
+  "<mtext>abc&#x202e;x</mtext>",
+  "<mtext>abc&#x1d;x</mtext>",
+  "<mtext>abc<mi>x</mi></mtext>",
+  '<mi>foo</mi><mo mathvariant="normal">&#x2061;</mo>',
+  '<mi mathvariant="italic">foo</mi><mo>&#x2061;</mo>',
+  "<mi>foo</mi><mo>&#x2061;</mo><mo>&#x2061;</mo>",
+])("rejects invalid literal text and malformed operator markers: %s", (xml) => {
+  expect(() => encode(xml)).toThrow(UnsupportedEquation);
+});
+
+it("binds numeric isotope indices to an empty native base before the element", () => {
+  expect(slice(String.raw`{}^{13}_{6}\mathrm{C}`)).toEqual([
+    "\x1a\x19\x1d6\x1d13\x1b\x19C\x1b\x1e",
+    [
+      [1, "\\subsuperscript"],
+      [8, "\\text"],
+    ],
+  ]);
+  expect(slice("\\ce{^{14}_{6}C}")).toEqual(slice("{}^{14}_{6}\\mathrm{C}"));
+  const source = formula("\\ce{^{14}_{6}C}", true, () => {}).mathml!;
+  for (const damaged of [
+    source.replace(">14<", ">15<"),
+    source.replace("-1width", "-2width"),
+    source.replace("mphantom>", 'mphantom style="color:red">'),
+  ])
+    expect(() => docsEquation(damaged)).toThrow(UnsupportedEquation);
+});
+it.each([
+  "{}^a_b\\mathrm{C}",
+  "{}^{14}_{6}x",
+  "{}^1_2",
+  "\\left.\\frac{\\partial u}{\\partial x}\\right|_{x=0}",
+])("does not invent a base or substitute a short bar in %s", (tex) =>
+  expect(() => slice(tex)).toThrow(UnsupportedEquation),
+);
+it("only elides KaTeX's exact invisible colon spacer", () => {
+  const xml = formula("\\mathrm{Ne}\\colon 1s^2", true, () => {}).mathml!;
+  expect(inspect(xml)[0]).toContain(":");
+  for (const changed of [
+    xml.replace("0.1111em", "0.5em"),
+    xml.replace("0.3333em", "1em"),
+    xml.replace('rspace="0.17em"', 'rspace="0.17em" xmlns="urn:foreign"'),
+  ])
+    expect(() => docsEquation(changed)).toThrow(UnsupportedEquation);
 });

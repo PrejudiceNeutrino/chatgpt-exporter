@@ -185,6 +185,7 @@ it("uploads the generated Word package, retaining a visible source appendix even
     .mockResolvedValueOnce(saved("Orbit\nEquation sources\n[1] \\[x^2\\]"));
   const report = await run(convert);
   expect(report.warnings.join()).toContain("0 equation object(s) for 1");
+  expect(report.warnings.join()).toContain("missing or flattened");
   expect(send.mock.calls[0][0]).toContain("uploadType=multipart");
   const blob = send.mock.calls[0][1]?.body as Blob;
   expect(blob.type).toContain("multipart/related");
@@ -206,6 +207,56 @@ it("uploads the generated Word package, retaining a visible source appendix even
   expect(xml).toContain("Equation sources");
   expect(xml).toContain("[1] \\[x^2\\]");
   expect(xml).toContain("<m:oMath");
+});
+it("retains the recovery URL and only the status code on a failed readback", async () => {
+  send
+    .mockResolvedValueOnce(newFile())
+    .mockResolvedValueOnce(new Response("sensitive", { status: 403 }));
+  await expect(run(convert)).rejects.toThrow(
+    /document-1\/edit before retrying\. Google 403\.$/,
+  );
+  expect(send).toHaveBeenCalledTimes(2);
+});
+it("rejects an unreadable document after creation with its recovery URL", async () => {
+  send
+    .mockResolvedValueOnce(newFile())
+    .mockResolvedValueOnce(Response.json({ body: { content: "sensitive" } }));
+  await expect(run(convert)).rejects.toThrow(
+    /could not be checked.*document-1\/edit before retrying\.$/,
+  );
+  expect(send).toHaveBeenCalledTimes(2);
+});
+it("excludes deliberate source fallbacks from the expected native object count", async () => {
+  const tex = "\\begin{matrix}a&b\\end{matrix}";
+  const input: ExportDocument = {
+    ...sample,
+    turns: [
+      { ...sample.turns[0], blocks: [{ type: "math", tex, display: true }] },
+    ],
+  };
+  send
+    .mockResolvedValueOnce(newFile())
+    .mockResolvedValueOnce(
+      saved(
+        "Orbit\n[Equation source: " +
+          tex +
+          "]\nEquation sources\n[1] \\[" +
+          tex +
+          "\\]",
+      ),
+    );
+  const report = await exportGoogle(
+    input,
+    { ...format, equationFallback: "source" },
+    convert,
+    vi.fn(),
+  );
+  const warnings = report.warnings.join(" ");
+  expect(warnings).toContain("source is visible");
+  expect(warnings).toContain("0 equation object(s) for 1");
+  expect(warnings).not.toMatch(
+    /missing or flattened|additional body text|inline source could not/,
+  );
 });
 it("rejects missing sources even when an equation object is reported", async () => {
   send.mockResolvedValueOnce(newFile()).mockResolvedValueOnce(

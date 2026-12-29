@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="UTF-8">
+<title>First-order decay in a model reactor</title>
+<style>main{max-width:720px;margin:auto;font:16px/1.45 Arial}td,th{padding:5px 10px}figure{margin:16px 0}</style>
+<main>
+<article><div data-message-author-role="user" data-message-id="prompt-should-not-travel">Excluded synthetic prompt</div></article>
+<article>
+<div data-message-author-role="assistant" data-message-id="synthetic-turn-id">
+<div class="markdown">
+<h2>Reaction kinetics</h2>
+<p>These values are <strong>synthetic</strong>. Let \(c_0\) be the initial concentration and \(t\) the elapsed time. Assume <em>first-order</em> decay.</p>
+<p>$$\frac{dc}{dt}=-kc$$</p>
+<p>$$c(t)=c_0 e^{-kt}$$</p>
+<p>The model illustrates a decay curve for H<sub>2</sub>O<sub>2</sub>. The rate constant has units of s<sup>−1</sup>.</p>
+<p>$$\ce{2H2O2 ->[catalase] 2H2O + O2}$$</p>
+<h3>Concentration series</h3>
+<p>Compare the <a href="https://example.org/data">sample data</a> with the model <a data-citation="1" href="https://example.org/reference">[1]</a>.</p>
+<table>
+<thead><tr><th>Time (s)</th><th>Concentration (mM)</th><th>Relative signal</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>80</td><td>1</td></tr>
+<tr><td>60</td><td>40</td><td>\(\frac{1}{2}\)</td></tr>
+<tr><td>120</td><td>20</td><td>\(\frac{1}{4}\)</td></tr>
+</tbody></table>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="178" viewBox="0 0 400 178" aria-label="Decay curve">
+<rect fill="#ffffff" width="400" height="178"/>
+<path d="M40 14V142H376" stroke="#31516a" fill="none" stroke-width="2"/>
+<path d="M40 22C90 48 145 68 200 82S307 105 360 112" stroke="#18756d" fill="none" stroke-width="3"/>
+<g fill="#18756d"><circle cx="40" cy="22" r="4"/><circle cx="200" cy="82" r="4"/><circle cx="360" cy="112" r="4"/></g>
+<g fill="#153950" font-family="Arial" font-size="13"><text x="16" y="26">80</text><text x="16" y="86">40</text><text x="16" y="116">20</text><text x="36" y="160">0</text><text x="192" y="160">60</text><text x="349" y="160">120</text><text x="242" y="30">Concentration (mM)</text><text x="262" y="163">Time (s)</text></g>
+</svg>
+<figcaption>Figure 1. Concentration halves every 60 seconds.</figcaption>
+</figure>
+<h3>Analysis procedure</h3>
+<ol><li>Normalize each reading to the initial signal.<ul><li>Check the zero-time reference.</li><li>Retain the time unit.</li></ul></li><li>Compare adjacent ratios.</li></ol>
+<blockquote><p>Use the same baseline for all three measurements.</p></blockquote>
+<figure><img width="300" height="60" alt="Synthetic signal swatches" id="swatches"><figcaption>Figure 2. Signal intensity at 0, 60 and 120 seconds.</figcaption></figure>
+<h2>Linear calibration</h2>
+<p>For a least-squares fit, the first column of the design matrix is the intercept term.</p>
+<p>$$X=\begin{bmatrix}1&0\\1&60\\1&120\end{bmatrix}$$</p>
+<p>$$\mathbf{y}=X\boldsymbol{\beta}+\boldsymbol{\epsilon}$$</p>
+<p>With the half-life in seconds, the predicted rate constant is \(k=\frac{\ln 2}{60}\).</p>
+<pre><code class="language-python">from math import log
+k = log(2) / 60</code></pre>
+<p>End of laboratory note.</p>
+</div></div></article></main>
+<script>
+// Deterministic raster illustration. No remote resources.
+const canvas=document.createElement('canvas')
+canvas.width=900
+canvas.height=180
+const ctx=canvas.getContext('2d')
+for(const [i,opacity] of [1,0.5,0.25].entries()){
+  ctx.fillStyle='white'
+  ctx.fillRect(i*300,0,300,180)
+  ctx.fillStyle='rgba(23,112,107,'+opacity+')'
+  ctx.fillRect(i*300+6,6,288,168)
+}
+document.querySelector('#swatches').src=canvas.toDataURL('image/png')
+</script>
+</html>

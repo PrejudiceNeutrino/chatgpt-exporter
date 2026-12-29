@@ -82,8 +82,15 @@ export async function renderDocx(
   doc: ExportDocument,
   format: Format,
   destination: "word" | "docs" = "word",
-): Promise<Report<Blob> & { equationImages: number }> {
+): Promise<
+  Report<Blob> & {
+    equationImages: number;
+    sourceEquations?: number[];
+    imageEquations?: number[];
+  }
+> {
   const imageNumbers: number[] = [];
+  const sourceNumbers: number[] = [];
   const files: Record<string, Uint8Array> = {};
   const warnings: string[] = [],
     lists: string[] = [],
@@ -220,6 +227,7 @@ export async function renderDocx(
             // A failed or oversized image must fall back to the complete source.
           }
         }
+        sourceNumbers.push(n);
         warnings.push(
           `Equation ${n} could not be represented safely in ${destination === "docs" ? "Google Docs" : "Word"}. Its source is visible in the document.`,
         );
@@ -399,6 +407,8 @@ export async function renderDocx(
   const bytes = zipSync(files, { level: 6 });
   return {
     equationImages: imageNumbers.length,
+    imageEquations: imageNumbers,
+    sourceEquations: sourceNumbers,
     value: new Blob([new Uint8Array(bytes)], { type: mime }),
     warnings: [...new Set(warnings)],
   };

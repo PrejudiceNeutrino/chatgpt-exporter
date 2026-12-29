@@ -258,5 +258,1485 @@
     "edit": true,
     "recopy": true,
     "match": true
+  },
+  "CAL02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE01": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ODE20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN21": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY10": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN10": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH10": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH21": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA10": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN01": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN22": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN23": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN24": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN25": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN26": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN27": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG01": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG04": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG06": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG10": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG11": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG12": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG13": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG15": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG20": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "ORG21": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "CAL09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN16": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "LIN19": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY02": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PHY03": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH05": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH18": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA07": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA08": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA09": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA14": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA17": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "STA21": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN28": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN29": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "GEN30": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH22": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH23": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH24": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH25": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH26": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH27": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH28": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
+  "PCH29": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "chatgpt-exporter",
   "private": true,
-  "version": "0.2.12",
+  "version": "0.2.13",
   "type": "module",
   "scripts": {
     "build": "vite build && node scripts/package.mjs",
@@ -10,7 +10,7 @@
     "lint": "eslint src tests",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "check:equations": "node scripts/equation-probe.mjs --offline",
-    "e2e": "node scripts/integration.mjs && node scripts/google-integration.mjs && node scripts/fidelity.mjs && node scripts/pagination.mjs"
+    "e2e": "node scripts/integration.mjs && node scripts/google-integration.mjs && node scripts/fidelity.mjs && node scripts/pagination.mjs && node scripts/scientific-import.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.2",

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import * as copy from "../src/copy";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { unzipSync, strFromU8 } from "fflate";
 import { renderDocx } from "../src/render";
@@ -219,5 +220,42 @@ it("keeps a matrix editable in Word and respects explicit source fallback on Dri
   expect(xml).toContain("<m:sSup>");
   expect(xml).toContain("[Equation source:");
   expect(upload.equationImages).toBe(0);
+  expect(upload.imageEquations).toEqual([]);
+  expect(upload.sourceEquations).toEqual([2]);
   expect(upload.warnings.join(" ")).toContain("Equation 2");
+});
+
+it("reports separate 1-based indices when only one fallback can be drawn", async () => {
+  // jsdom has no image decoder. The packaged browser check exercises real
+  // PNG production. Here the second decode intentionally fails.
+  const png = vi
+    .spyOn(copy, "equationPng")
+    .mockResolvedValue(new Blob(["bytes"], { type: "image/png" }));
+  vi.stubGlobal(
+    "createImageBitmap",
+    vi
+      .fn()
+      .mockResolvedValueOnce({ width: 180, height: 60, close: vi.fn() })
+      .mockRejectedValueOnce(new Error("Synthetic decode failure")),
+  );
+  vi.stubGlobal(
+    "Image",
+    class {
+      async decode() {}
+    },
+  );
+  try {
+    const matrix = String.raw`\begin{bmatrix}1&2\\3&4\end{bmatrix}`;
+    const upload = await renderDocx(
+      input([equation("x"), equation(matrix), equation("t"), equation(matrix)]),
+      format,
+      "docs",
+    );
+    expect(upload.imageEquations).toEqual([2]);
+    expect(upload.sourceEquations).toEqual([4]);
+    expect(upload.equationImages).toBe(1);
+  } finally {
+    vi.unstubAllGlobals();
+    png.mockRestore();
+  }
 });

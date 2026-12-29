@@ -31,7 +31,9 @@ Hover over a formula, choose an icon, then press **Ctrl+V** in the destination d
 | **Code** | The original LaTeX source, when available |
 | **Image** | A high-resolution transparent PNG for layouts such as matrices and piecewise functions |
 
-**Copying into an existing Google Doc works without Google Cloud setup.** Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. If the G button refuses a formula, your clipboard keeps its previous contents. Choose the image button explicitly for a visual copy. The clipboard feature uses an undocumented Google Docs format that may change.
+**Copying into an existing Google Doc works without Google Cloud setup.** Hover over a formula, choose **G**, then use Ctrl+V in Docs. The [live test results](docs/DOCS-REJECTIONS.md) cover 174 editable examples, including chemical formulas, ions, isotopes and derivatives. Matrices, aligned rows and labelled arrows still need a different format.
+
+Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. If the G button refuses a formula, your clipboard keeps its previous contents. Choose the image button explicitly for a visual copy. The clipboard feature uses an undocumented Google Docs format that may change.
 
 ## Adjust the layout
 

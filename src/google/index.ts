@@ -8,44 +8,15 @@ import type {
 import { renderDocx } from "../render";
 import { authorize, createDoc, json } from "./api";
 import { describe, checkConversion, sourcePlan } from "./source";
+import {
+  checkImport,
+  checkFormatting,
+  scan,
+  type Fallbacks,
+  type Snapshot,
+} from "./readback";
 import { appendix } from "../equations";
 export { createFolder, listFolders } from "./api";
-
-interface Element {
-  paragraph?: {
-    elements?: {
-      textRun?: { content?: string };
-      equation?: object;
-      inlineObjectElement?: object;
-    }[];
-  };
-  table?: { tableRows?: { tableCells?: { content?: Element[] }[] }[] };
-}
-type Snapshot = {
-  documentStyle?: { documentFormat?: { documentMode?: string } };
-  body?: { content?: Element[] };
-};
-
-function scan(elements: Element[]) {
-  let text = "",
-    images = 0,
-    equations = 0;
-  for (const block of elements) {
-    for (const item of block.paragraph?.elements ?? []) {
-      if (item.equation) equations++;
-      if (item.inlineObjectElement) images++;
-      text += item.textRun?.content ?? "";
-    }
-    for (const row of block.table?.tableRows ?? [])
-      for (const cell of row.tableCells ?? []) {
-        const sub = scan(cell.content ?? []);
-        text += sub.text;
-        images += sub.images;
-        equations += sub.equations;
-      }
-  }
-  return { text, images, equations };
-}
 
 export async function exportGoogle(
   doc: ExportDocument,
@@ -59,13 +30,13 @@ export async function exportGoogle(
   progress("Authorizing Google Drive…");
   const request = await authorize();
   const warnings: string[] = [];
-  const { sources, media } = description;
+  const { sources } = description;
   const plan =
     options.mode === "source"
       ? sourcePlan(description, format.styles)
       : undefined;
   let blob: Blob | undefined;
-  let equationImages = 0;
+  const fallback: Fallbacks = { imageEquations: [], sourceEquations: [] };
   if (plan) warnings.push(...plan.warnings);
   else {
     progress("Preparing DOCX for Google Drive…");
@@ -84,7 +55,8 @@ export async function exportGoogle(
       });
     const result = await renderDocx(input, format, "docs");
     blob = result.value;
-    equationImages = result.equationImages;
+    fallback.imageEquations = result.imageEquations ?? [];
+    fallback.sourceEquations = result.sourceEquations ?? [];
     warnings.push(...result.warnings);
   }
   progress(plan ? "Creating Google Doc…" : "Importing DOCX into Google Docs…");
@@ -125,18 +97,25 @@ export async function exportGoogle(
     }
   }
   progress("Checking the saved document…");
-  let snapshot: Snapshot;
+  let snapshot: Snapshot, saved: ReturnType<typeof scan>;
   try {
     const response = await request(
       api + "?fields=documentStyle(documentFormat),body(content)",
     );
     snapshot = await response.json();
-    if (!snapshot.body?.content) throw new Error("Missing document body.");
-  } catch {
+    if (!Array.isArray(snapshot?.body?.content))
+      throw new Error("Missing document body.");
+    saved = scan(snapshot.body.content);
+  } catch (error) {
+    const status =
+      error instanceof Error
+        ? error.message.match(/^Google \d{3}\./)?.[0]
+        : undefined;
     throw new Error(
       "Google created a document, but its contents could not be checked. Inspect " +
         url +
-        " before retrying.",
+        " before retrying." +
+        (status ? " " + status : ""),
     );
   }
   if (
@@ -147,7 +126,6 @@ export async function exportGoogle(
       "Pageless layout could not be confirmed. In the Doc choose File → Page setup → Pageless.",
     );
   }
-  const saved = scan(snapshot.body.content);
   if (plan) {
     if (saved.text.replace(/\n$/, "") !== plan.text) {
       throw new Error(
@@ -163,7 +141,17 @@ export async function exportGoogle(
           url +
           " and try source mode.",
       );
-    checkConversion(description, saved.text, url);
+    const comparison = checkConversion(
+      description,
+      saved.text,
+      url,
+      fallback.sourceEquations,
+    );
+    warnings.push(...comparison.warnings);
+    warnings.push(
+      ...checkImport(doc, saved, description, format.styles, fallback),
+    );
+    warnings.push(...checkFormatting(saved, comparison.matches, format.styles));
     if (sources.length) {
       warnings.push(
         "Google reported " +
@@ -173,16 +161,6 @@ export async function exportGoogle(
           " expression(s). Check notation against the source appendix and test editability in Docs.",
       );
     }
-    if (saved.images < media + equationImages)
-      warnings.push(
-        "Google reported " +
-          saved.images +
-          " inline object(s) for " +
-          media +
-          " original visual(s) and " +
-          equationImages +
-          " equation image(s). Check for missing visuals.",
-      );
   }
   return { value: url, warnings: [...new Set(warnings)] };
 }
