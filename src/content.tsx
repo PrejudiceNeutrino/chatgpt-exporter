@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   Check,
   Copy,
-  FileOutput,
   GripVertical,
   MessagesSquare,
   Settings as Gear,
@@ -15,6 +14,9 @@ import {
   mathSelector,
   readMath,
   messageElements,
+  messageRole,
+  copySelector,
+  turnSelector,
   messageId,
 } from "./extract";
 import {
@@ -90,7 +92,15 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
         return;
       }
       const el = e.target.closest(mathSelector);
-      if (el?.closest('[data-message-author-role="assistant"]')) {
+      if (
+        el &&
+        el.closest(
+          'main,article,[role="main"],[data-message-author-role="assistant"],[data-turn="assistant"]',
+        ) &&
+        !el.closest(
+          '[data-message-author-role="user"],[data-turn="user"],[contenteditable="true"]',
+        )
+      ) {
         clearTimeout(timer.current);
         timer.current = 0;
         const next = el.closest(".katex-display") ?? el.closest(".katex") ?? el;
@@ -177,12 +187,12 @@ function App() {
   const [pos, position] = useState<{ x: number; y: number }>();
   const [viewport, resize] = useState([innerWidth, innerHeight]);
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
-  const width = 134 + prefs.visible.length * 39;
+  const width = 80 + prefs.visible.length * 23;
   const x = Math.max(
     6,
     Math.min(pos?.x ?? viewport[0] - width - 22, viewport[0] - width - 9),
   );
-  const y = Math.max(6, Math.min(pos?.y ?? 68, viewport[1] - 59));
+  const y = Math.max(6, Math.min(pos?.y ?? 68, viewport[1] - 39));
   const above = y > viewport[1] / 2;
   const side =
     x + width / 2 > viewport[0] / 2
@@ -193,7 +203,7 @@ function App() {
             viewport[0] - x - Math.min(370, viewport[0] - 24) - 12,
           ),
         };
-  const offset = above ? { bottom: 54 } : { top: 54 };
+  const offset = above ? { bottom: 35 } : { top: 35 };
   useEffect(() => {
     const scale = () => resize([innerWidth, innerHeight]);
     const check = () => mark(!!window.getSelection()?.toString().trim());
@@ -238,7 +248,9 @@ function App() {
         ? messageId(root, messageElements(document).indexOf(root))
         : undefined;
       if (!doc.turns.some((t) => t.role === "assistant") && !selection)
-        throw Error("Open a conversation with a response first.");
+        throw Error(
+          "No responses detected. Highlight the answer and click Word or PDF to export the selected text.",
+        );
       const key = crypto.randomUUID();
       const snapshot = { doc, focus, selection, destination };
       if (new Blob([JSON.stringify(snapshot)]).size > 56_000_000) {
@@ -272,38 +284,52 @@ function App() {
     const scan = () => {
       queued = false;
       for (const el of messageElements(document)) {
-        if (
-          el.getAttribute("data-message-author-role") !== "assistant" ||
-          mounted.get(el)?.isConnected
-        )
-          continue;
-        const anchor = document.createElement("div");
-        anchor.dataset.exporterIgnore = "";
-        anchor.style.cssText =
-          "display:block;align-self:flex-start;color:inherit;margin:5px 0";
-        const shadow = anchor.attachShadow({ mode: "open" });
-        const style = document.createElement("style");
-        style.textContent = ui + dock;
-        shadow.append(style);
-        const button = document.createElement("button");
-        button.className = "single";
-        button.title = "Export this response";
-        const wrapper = document.createElement("div");
-        wrapper.className = "ui";
-        wrapper.style.color = "inherit";
-        wrapper.append(button);
-        shadow.append(wrapper);
-        createRoot(button).render(
-          <>
-            <FileOutput />
-            Export
-          </>,
+        if (messageRole(el) !== "assistant") continue;
+        const turn = el.closest(turnSelector) ?? el;
+        const copy = Array.from(turn.querySelectorAll(copySelector)).find(
+          (button) => !button.closest("pre,code"),
         );
-        button.addEventListener("click", (e) => {
-          if (e.isTrusted) void launch("Google Docs", el);
-        });
-        mounted.set(el, anchor);
-        el.append(anchor);
+        let row = copy?.parentElement;
+        while (row && row !== turn && row.querySelectorAll("button").length < 2)
+          row = row.parentElement;
+        const actions =
+          row && row !== turn && !row.querySelector("p,pre,article,.markdown")
+            ? row
+            : null;
+        const parent = actions ?? el;
+        const existing = mounted.get(el);
+        if (existing?.parentElement === parent) continue;
+        const anchor = existing ?? document.createElement("div");
+        anchor.dataset.exporterIgnore = "";
+        anchor.style.cssText = actions
+          ? "display:flex;margin-inline-start:auto;align-self:center;flex:none;color:inherit"
+          : "display:flex;justify-content:flex-end;width:100%;color:inherit;margin-top:4px";
+        if (!existing) {
+          const shadow = anchor.attachShadow({ mode: "open" });
+          const style = document.createElement("style");
+          style.textContent = ui + dock;
+          const wrapper = document.createElement("div");
+          wrapper.className = "ui single";
+          shadow.append(style, wrapper);
+          createRoot(wrapper).render(
+            <>
+              {destinations.map((d) => (
+                <button
+                  key={d}
+                  title={"Export this response to " + d}
+                  aria-label={"Export this response to " + d}
+                  onClick={(e) => {
+                    if (e.isTrusted) void launch(d, el);
+                  }}
+                >
+                  <FileIcon letter={d === "PDF" ? d : d[0]} />
+                </button>
+              ))}
+            </>,
+          );
+          mounted.set(el, anchor);
+        }
+        parent.append(anchor);
       }
     };
     const observer = new MutationObserver(() => {
@@ -318,7 +344,7 @@ function App() {
   }, []);
   if (!ready && !error) return null;
   const tip = (text: string) => (
-    <span className="tip" style={above ? { bottom: 41 } : { top: 41 }}>
+    <span className="tip" style={above ? { bottom: 27 } : { top: 27 }}>
       {text}
     </span>
   );
@@ -403,7 +429,7 @@ function App() {
             style={{
               ...offset,
               ...side,
-              maxHeight: (above ? y : viewport[1] - y - 50) - 16,
+              maxHeight: (above ? y : viewport[1] - y - 30) - 16,
             }}
           >
             <div className="top row">

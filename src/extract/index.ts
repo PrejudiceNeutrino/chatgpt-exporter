@@ -5,7 +5,16 @@ export { mathSelector, readMath } from "./math";
 export { sanitizeSvg } from "./markup";
 
 const message =
-  '[data-message-author-role="user"],[data-message-author-role="assistant"]';
+  '[data-message-author-role="user"],[data-message-author-role="assistant"],[data-testid="user-message"],[data-testid="assistant-message"],[data-turn="assistant"],[data-turn="user"]';
+const fallback =
+  'main .markdown, [role="main"] .markdown, article .markdown, [data-testid^="conversation-turn-"] .markdown, main .user-message-bubble';
+export function messageRole(el: Element): Turn["role"] {
+  return el.matches(
+    '[data-message-author-role="user"],[data-turn="user"],[data-testid="user-message"],.user-message-bubble',
+  )
+    ? "user"
+    : "assistant";
+}
 const controls =
   '[data-exporter-ignore], [hidden], [inert], .sr-only, .katex-html, style, noscript, template, textarea, input, select, nav, [role="toolbar"], [data-testid*="copy-"], [data-testid*="feedback-"]';
 const containers =
@@ -18,15 +27,48 @@ type Heading = Extract<Block, { type: "heading" }>["level"];
 function hidden(el: Element) {
   return el.matches(controls) || (el as HTMLElement).style?.display === "none";
 }
+export const copySelector =
+  'button[data-testid="copy-turn-action-button"],button[aria-label="Copy response" i],button[aria-label="Copy" i]';
+export const turnSelector =
+  '[data-testid^="conversation-turn-"],article,[data-turn-id],section[data-turn]';
 export function messageElements(doc: Document): Element[] {
-  return Array.from(doc.querySelectorAll(message)).filter(
+  const roots = Array.from(
+    doc.querySelectorAll(message + "," + fallback),
+  ).filter(
     (el) =>
-      !el.parentElement?.closest(message) &&
+      (el.matches(message)
+        ? !el.querySelector(message)
+        : !el.closest(message) &&
+          !el.parentElement?.closest(fallback) &&
+          !el.closest(
+            'nav,aside,form,[contenteditable="true"],[role="dialog"]',
+          )) &&
       !el.closest(
         '[hidden],[inert],[aria-hidden="true"],[data-exporter-ignore]',
       ) &&
       !hidden(el),
   );
+  for (const copy of doc.querySelectorAll(copySelector)) {
+    if (copy.closest("pre,code,nav,aside,form,[hidden],[data-exporter-ignore]"))
+      continue;
+    const turn = copy.closest(turnSelector);
+    if (
+      !turn ||
+      turn.querySelector(message) ||
+      turn.matches(message) ||
+      turn.querySelector(".user-message-bubble") ||
+      turn.closest('[aria-hidden="true"],[inert],[hidden]')
+    )
+      continue;
+    if (roots.some((root) => turn.contains(root) || root.contains(turn)))
+      continue;
+    const body =
+      turn.querySelector(
+        ".markdown,.prose,[data-message-id],[data-message-content]",
+      ) ?? turn;
+    if (body.querySelector("p,ol,ul,pre,table,math")) roots.push(body);
+  }
+  return roots.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
 }
 export function messageId(el: Element, index: number) {
   return el.getAttribute("data-message-id") || "turn-" + index;
@@ -66,10 +108,7 @@ function capture(root: Element, index: number, range?: Range): Turn {
   const warn = (value: string) => {
     warnings.add(value);
   };
-  const role =
-    root.getAttribute("data-message-author-role") === "user"
-      ? "user"
-      : "assistant";
+  const role = messageRole(root);
   const includes = (node: Node) => !range || range.intersectsNode(node);
 
   // Traverse live nodes for both selection and whole-message extraction.
@@ -288,6 +327,30 @@ export function extractSelection(selection: Selection): Turn | undefined {
   if (!doc) return;
   const roots = messageElements(doc);
   const selected = roots.filter((root) => range.intersectsNode(root));
+  if (!selected.length) {
+    const node = range.commonAncestorContainer;
+    const el =
+      node.nodeType === Node.ELEMENT_NODE
+        ? (node as Element)
+        : node.parentElement;
+    if (
+      !el ||
+      el.closest(
+        'nav,aside,form,[contenteditable="true"],[data-exporter-ignore]',
+      )
+    )
+      return;
+    const text = selection.toString().trim();
+    if (text)
+      return {
+        id: "highlight",
+        role: "assistant",
+        warnings: [
+          "Message layout unrecognized. Only your highlighted plain text is included.",
+        ],
+        blocks: [{ type: "paragraph", children: [{ type: "text", text }] }],
+      };
+  }
   if (selected.length !== 1) return;
   const turn = capture(selected[0], roots.indexOf(selected[0]), range);
   if (turn.blocks.length) return turn;

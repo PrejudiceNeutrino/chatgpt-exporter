@@ -2,25 +2,26 @@
   position: fixed;
   z-index: 2147483645;
   display: flex;
-  gap: 5px;
+  gap: 3px;
   align-items: center;
   border: 1px solid #ffffff0e;
   background: var(--bg);
-  padding: 7px 9px;
-  border-radius: 14px;
+  padding: 4px 5px;
+  border-radius: 9px;
   box-shadow: 0 4px 18px #0002;
   width: max-content;
 }
 .dock > button {
-  padding: 6px;
+  padding: 3px;
+  border-radius: 5px;
   color: #b3b3b7;
   position: relative;
-  height: 34px;
-  width: 34px;
+  height: 20px;
+  width: 20px;
 }
 .dock > button svg {
-  width: 22px;
-  height: 22px;
+  width: 14px;
+  height: 14px;
   stroke-width: 2.25;
 }
 .dock .gear svg {
@@ -33,15 +34,15 @@
   stroke-width: 0.75;
 }
 .sep {
-  height: 23px;
+  height: 14px;
   width: 1px;
   background: #bababe;
-  margin: 0 3px;
+  margin: 0 2px;
 }
 .dock .handle {
   cursor: grab;
   touch-action: none;
-  width: 24px;
+  width: 14px;
   padding: 0;
 }
 .dock .handle:active {
@@ -50,8 +51,8 @@
 .dock .hasSelection:after {
   content: "";
   position: absolute;
-  top: 3px;
-  right: 2px;
+  top: 0;
+  right: 0;
   border: 2px solid var(--bg);
   background: #438cff;
   width: 8px;
@@ -99,7 +100,8 @@
 }
 .dock .toast {
   position: absolute;
-  max-width: 275px;
+  width: min(245px, calc(100vw - 24px));
+  font-size: 12px;
   border-radius: 9px;
   box-shadow: 0 2px 8px #0003;
   padding: 10px;
@@ -125,20 +127,25 @@
   width: 15px;
   height: 15px;
 }
-.ui .single {
-  font-size: 12px;
+.ui.single {
+  display: flex;
+  gap: 1px;
+  align-items: center;
   color: inherit;
-  padding: 4px 7px;
-  gap: 5px;
-  opacity: 0.78;
-  border-radius: 6px;
 }
-.ui .single:hover {
+.ui.single button {
+  color: inherit;
+  opacity: 0.7;
+  padding: 6px;
+  border-radius: 7px;
+}
+.ui.single button:hover {
   opacity: 1;
-  background: #8882;
   color: inherit;
+  background: #8883;
 }
-.ui .single svg {
-  width: 14px;
-  height: 14px;
+.ui.single svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
 }

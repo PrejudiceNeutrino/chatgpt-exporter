@@ -21,6 +21,27 @@ function extract(body: string) {
   return extractDocument(doc).turns[0];
 }
 describe("ChatGPT extraction", () => {
+  it("handles alternate turn markers and standalone markdown without duplicates", () => {
+    const doc = new DOMParser().parseFromString(
+      '<main><div data-turn="user"><div data-testid="user-message">Prompt</div></div><article data-turn="assistant"><div class="markdown">One</div></article><article><div class="markdown">Two</div></article><aside><div class="markdown">Ignore</div></aside></main>',
+      "text/html",
+    );
+    expect(extractDocument(doc).turns.map((t) => t.role)).toEqual([
+      "user",
+      "assistant",
+      "assistant",
+    ]);
+  });
+  it("offers explicit highlighted text when the layout is unknown", () => {
+    document.body.innerHTML = "<main><p>Chosen</p><p>Unselected</p></main>";
+    const selection = window.getSelection()!;
+    selection.selectAllChildren(document.querySelector("p")!);
+    expect(extractSelection(selection)?.blocks).toEqual([
+      { type: "paragraph", children: [{ type: "text", text: "Chosen" }] },
+    ]);
+    selection.removeAllRanges();
+    document.body.replaceChildren();
+  });
   it("preserves ordered turns, styling, citations, code, nested numbering and spans", () => {
     const source = new DOMParser().parseFromString(fixture, "text/html");
     const doc = extractDocument(source);

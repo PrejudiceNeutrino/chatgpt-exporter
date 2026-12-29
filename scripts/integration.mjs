@@ -45,6 +45,14 @@ try {
       return route.fulfill({
         contentType: "text/html",
         body: fixture
+          .replace(
+            "</pre></div></div>",
+            "</pre></div></div><div class=actions style=display:flex><button data-testid=copy-turn-action-button>Copy</button><button>Share</button></div>",
+          )
+          .replace(
+            'data-message-author-role="assistant" data-message-id="a2"',
+            'data-turn="assistant" data-message-id="a2"',
+          )
           .replace("<main>", layout + "<main>")
           .replace(
             "<h2>Calculus",
@@ -109,6 +117,13 @@ try {
     await page.mouse.click(...point);
     await page.waitForTimeout(130);
   }
+  assert.deepEqual(
+    await query(function () {
+      const bar = this.querySelector(".dock");
+      return [bar.offsetWidth, bar.offsetHeight];
+    }),
+    [149, 30],
+  );
   await page.screenshot({ path: "artifacts/toolbar.png" });
   const scope = contexts.find(
     (c) =>
@@ -202,7 +217,23 @@ try {
     await tab.locator(".paper").waitFor();
     return tab;
   };
-  const first = await open(() => page.locator(".single").first().click());
+  assert.equal(await page.locator(".actions .single button").count(), 3);
+  for (const d of ["Word", "PDF"]) {
+    const tab = await open(() =>
+      page
+        .getByRole("button", { name: "Export this response to " + d })
+        .last()
+        .click(),
+    );
+    assert.match(await tab.locator(".paper").innerText(), /Linear algebra/);
+    assert.doesNotMatch(await tab.locator(".paper").innerText(), /Calculus/);
+    assert.equal(await tab.locator(".tabs [aria-pressed=true]").innerText(), d);
+    await tab.close();
+    await page.bringToFront();
+  }
+  const first = await open(() =>
+    page.locator(".single button").first().click(),
+  );
   assert.match(await first.locator(".paper").innerText(), /Calculus/);
   assert.doesNotMatch(
     await first.locator(".paper").innerText(),
