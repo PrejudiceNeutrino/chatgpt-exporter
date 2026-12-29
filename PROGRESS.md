@@ -1,2 +1,10 @@
 # Project state
-Empty repository initialized. Reference manifest and listing reviewed. Shared schema, adapter boundaries and six-domain fixture established. No credentials provided. See ROADMAP.md for release gates.
+## 2026-12-29
+
+- Initialized empty main and set origin. No push. Reviewed installed 2.18.6 manifest and public listing. Defined a typed tree and permanent six-domain fixture before adapter work.
+- Extraction, local OMML generation and the native Google adapters are integrated. Public discovery confirmed a pageless field. No account, credentials or private conversation was used.
+- Added the requested draggable charcoal toolbar, inline response controls, hover-only equation copy (source or PNG), selection and prompt controls, five presets, import/export and print preview.
+- Isolated testing identified a Word automation issue. Validating and rendering in a single legacy PowerShell process stalled with or without SVG. Run the Open XML SDK schema check separately from desktop Word automation. Clean Word sessions rendered both variants. Retain SVG plus high-resolution PNG.
+- Real Chromium extension tests run on a local intercepted chat route. The second browser suite intercepts Google consent and HTTP. A successful simulated response does not establish real conversion fidelity.
+- Pending external gate is account-authorized verification in docs/GOOGLE.md. Do not mark Google equation editability verified from MIME type or equation counts alone. Additional review should cover the current live ChatGPT DOM on the user's own profile.
+- User requested finishing the offline build and leaving live Google verification pending. The 0.1.0 build passed 44 tests, lint, type check, both packaged Chromium suites, Office schema validation and visual checks of both sample formats. The offline archive matches all 72 files in dist. Detailed evidence and limits are in docs/COMPATIBILITY.md. No credentials supplied or bundled.

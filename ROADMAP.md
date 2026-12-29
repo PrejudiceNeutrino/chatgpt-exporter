@@ -1,4 +1,6 @@
 # Release gates
+Local implementation and packaging cover gates 1–5 and the offline portions of gates 6–7. Live Google tests in docs/GOOGLE.md remain open.
+
 1. Freeze typed tree, fixture corpus and interfaces.
 2. Probe Docs capabilities, Word matrices and print vector retention. Record evidence.
 3. Create a native Google Doc from one turn with source retained, safe scoped OAuth, folder choice, pageless readback and warnings.

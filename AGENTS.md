@@ -1,2 +1,4 @@
 # ChatGPT Exporter
+Use Node 22.12+ and npm.cmd on Windows. A production build lives in dist. Never commit dist, .env.local, generated OAuth configuration, QA artifacts or private samples. Preserve the closed settings shadow root and the separate extension origin for Drive access. Keep remote code and broad host permissions out of MV3. Print export must preserve Chromium's vector rendering. Never replace equations with a partial parse.
+
 Read ROADMAP.md, PROGRESS.md and docs/ARCHITECTURE.md before work. Preserve src/model.ts contracts. Coordinate changes with the lead. No secrets, private chats, network rendering, remote code or Git pushes. Use synthetic fixtures. Flag approximations. Run npm.cmd run check and npm.cmd run e2e after integration. Record verification boundaries. Agents own their assigned subdirectories and corresponding tests only. Lead manages dependencies, commits, UI, integration and shared docs.
