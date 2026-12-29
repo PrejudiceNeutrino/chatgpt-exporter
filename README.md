@@ -1,34 +1,81 @@
 # ChatGPT Exporter
 
-A local Manifest V3 extension for scientific conversations on chatgpt.com. Copy an equation on hover, preview selected responses, save an editable Word file or print to PDF. An optional Google Cloud client enables new native Google Docs.
+Turn a ChatGPT answer into a Word document, a PDF, or a Google Doc. If you only need one equation, hover over it and paste it straight into your notes.
 
-**0.2.0 local preview** · [User guide](docs/USER_GUIDE.md) · [Google setup](docs/GOOGLE.md) · [Verification matrix](docs/COMPATIBILITY.md) · [Architecture](docs/ARCHITECTURE.md)
+[Install in Chrome](#install-in-chrome) · [View a sample PDF](samples/science.pdf) · [Download a Word sample](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
 
-## Install in desktop Chrome
+![PDF preview of a sample physics answer with a typeset equation, a damped wave diagram, and controls for selecting responses, zooming, and saving](docs/images/preview.png)
 
-1. Keep the supplied `dist` directory in a stable location. For the ZIP, extract it first and use the folder containing `manifest.json`. For a source checkout, build it as described below.
-2. Open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose that directory. Do not choose the repository root.
-3. Refresh ChatGPT. The floating controls appear near the upper right. Open the gear and choose **Try sample** for a practice document. If another export extension is active, the two toolbars may overlap. Drag the six-dot handle to move this one.
-4. For Word, select **Word → Download Word**. For PDF, choose **PDF → Print / Save as PDF**, then **Save as PDF** in Chrome. The PDF flow requires Chrome's dialog.
-5. To enable Google Docs, follow the [OAuth guide](docs/GOOGLE.md) from this project's source directory. Keep the same unpacked path throughout registration and rebuild. The offline ZIP contains no OAuth client.
+## From a chat to a document
 
-To update, rebuild the same folder, press **Reload** on the extension card and refresh ChatGPT. Reloading a preview discards the captured chat. Removing the extension deletes its saved preferences, so export any presets you want to keep first.
+Imagine you asked why a spring stops bouncing. You want the explanation, equation, and graph in your study notes, but you can leave out the rest of the conversation.
 
-## Build and test
+1. Click **PDF** beneath the answer. The preview opens in a new tab.
+2. Give the document a title. Check **Include matching prompts** if you want your question above the answer.
+3. Choose **Print / Save as PDF**, then **Save as PDF** in Chrome. For an editable file, switch to **Word** and click **Download Word**.
 
-Use Node.js 22.12 or later in the 22 series and npm. From this directory in PowerShell run
+For several answers, use the floating toolbar to choose responses. You can also highlight a passage and export just that selection. In long chats, scroll to the replies you need first. The extension can only capture messages currently loaded on the page.
+
+![The same sample answer in a test conversation. Four copy buttons appear beside the equation, and three export buttons appear beneath the reply.](docs/images/chat.png)
+
+*Both screenshots show the installed extension running on a sample conversation in Chromium.*
+
+## Copy one equation
+
+Hover over a formula, choose an icon, then press **Ctrl+V** in the destination document.
+
+| Choose | What you get |
+| --- | --- |
+| **W** | An editable equation in Word versions that accept MathML |
+| **G** | An editable Google Docs equation for supported notation, including fractions, roots, integrals, and chemical subscripts |
+| **Code** | The original LaTeX source, when available |
+| **Image** | A high-resolution transparent PNG for layouts such as matrices and piecewise functions |
+
+**Copying into an existing Google Doc works without Google Cloud setup.** Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. The clipboard feature uses an undocumented Google Docs format that may change.
+
+## Adjust the layout
+
+- **Word** keeps supported equations editable and preserves headings, lists, tables, and code. Choose an image or the full source for formulas Word cannot represent.
+- **PDF** lets you review page breaks, repeat table headers, and keep diagrams with their captions. Zoom and page gaps change the preview. Paper size, margins, and manual breaks change the saved document.
+- **Original chat layout** prints one reply from the open chat. Try it when a visual card or image looks different in the preview.
+- **Presets** save your typography and page settings locally. You can choose a different default for each destination.
+
+## Install in Chrome
+
+This repository contains the source for a locally installed Chrome extension. Use desktop Chrome 120 or newer and Node.js 22.12 or later in the 22 series.
+
+1. Use **Code → Download ZIP** on GitHub and extract it, or clone the repository.
+2. Open PowerShell in the folder containing `package.json` and run
+
+   ```powershell
+   npm.cmd ci
+   npm.cmd run build
+   ```
+
+3. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked**, and select the newly created **dist** folder.
+4. Refresh [ChatGPT](https://chatgpt.com/). Click the gear on the floating toolbar and choose **Try sample** to explore the editor.
+
+To update, rebuild in the same folder, click **Reload** on the extension card, and refresh ChatGPT. Export any custom presets before uninstalling.
+
+### Where your content goes
+
+The extension creates Word files and PDFs locally. **Load linked images** requests missing pictures from the sites listed in the preview. Creating a Google Doc sends the selected content to Google. Word files include the source URL, message IDs, capture time, and equation data. Review that metadata before sharing.
+
+<details>
+<summary><strong>Development and testing</strong></summary>
+
+After installing dependencies, run
 
 ```powershell
-npm.cmd ci
 npm.cmd run check
 npx.cmd playwright install chromium --no-shell
 npm.cmd run e2e
 ```
 
-The check runs TypeScript, ESLint, Vitest and a production build. The browser suites run in fresh Chromium profiles on synthetic content. They regenerate [the Word sample](samples/science.docx) and [the print sample](samples/science.pdf). These files include a catalase example and are intentionally separate from any private chat. The browser tests simulate the final clipboard write, user consent and Google responses. The fidelity suite checks Word equations, diagram styling, source conflicts and an actual multi-page PDF. The pagination suite compares preview sheets against Chromium print output. Word Desktop checks are separate. See [Word validation](docs/WORD.md).
+The checks cover types, linting, unit tests, and the production build. Browser tests run in fresh Chromium profiles using sample conversations and regenerate the sample documents. Google account and API responses are simulated in the automated suites.
 
-After an unconfigured build use `node scripts/archive.mjs` to produce a local ZIP under `release`. The script refuses to distribute an OAuth-configured manifest. Source dependencies are pinned in package-lock.json. The generated extension includes dependency notices.
+Run `node scripts/archive.mjs` after a build without OAuth settings to create a local ZIP under `release`.
 
-## Verification boundary
+[Architecture](docs/ARCHITECTURE.md) · [Supported formats and limitations](docs/COMPATIBILITY.md) · [Word validation](docs/WORD.md)
 
-The installed build passed local browser testing on an intercepted chat page, and the sample Word and PDF pages were checked visually. Live Google consent, pageless application, import fidelity and equation editability require an authorized account. No append or overwrite action is available. The current signed-in ChatGPT interface has not been tested on a personal profile.
+</details>
