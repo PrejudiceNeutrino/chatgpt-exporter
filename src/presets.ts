@@ -178,24 +178,29 @@ export interface Snapshot {
   selection?: Turn;
   destination: Destination;
 }
+export function responsePairs(doc: ExportDocument) {
+  const pairs: { response: Turn; prompts: Turn[] }[] = [];
+  let prompts: Turn[] = [];
+  for (const turn of doc.turns) {
+    if (turn.role === "user") prompts.push(turn);
+    else {
+      pairs.push({ response: turn, prompts });
+      prompts = [];
+    }
+  }
+  return pairs;
+}
 export function selectTurns(
   doc: ExportDocument,
   ids: string[],
-  prompts: boolean,
+  includePrompts: boolean,
 ) {
   const chosen = new Set(ids);
-  const turns: Turn[] = [];
-  let pending: Turn[] = [];
-  for (const turn of doc.turns) {
-    if (turn.role === "user") {
-      pending.push(turn);
-      continue;
-    }
-    if (chosen.has(turn.id)) {
-      if (prompts) turns.push(...pending);
-      turns.push(turn);
-    }
-    pending = [];
-  }
-  return turns;
+  return responsePairs(doc).flatMap(({ response, prompts }) =>
+    chosen.has(response.id)
+      ? includePrompts
+        ? [...prompts, response]
+        : [response]
+      : [],
+  );
 }

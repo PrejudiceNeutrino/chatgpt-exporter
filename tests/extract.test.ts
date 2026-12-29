@@ -21,6 +21,23 @@ function extract(body: string) {
   return extractDocument(doc).turns[0];
 }
 describe("ChatGPT extraction", () => {
+  it("separates an editable prompt from an answer with an anonymous action row", () => {
+    const doc = new DOMParser().parseFromString(
+      `
+      <article><div class="markdown">Question</div>
+        <div><button aria-label="Copy"></button><button aria-label="Edit"></button></div>
+      </article>
+      <article><div><p>First line</p><p>Last line</p></div>
+        <div><button aria-label="Copy"></button><button>Share</button></div>
+      </article>`,
+      "text/html",
+    );
+    const turns = extractDocument(doc).turns;
+    expect(turns.map((t) => t.role)).toEqual(["user", "assistant"]);
+    expect(JSON.stringify(turns[1])).toContain("First line");
+    expect(JSON.stringify(turns[1])).toContain("Last line");
+    expect(JSON.stringify(turns[1])).not.toContain("Question");
+  });
   it("handles alternate turn markers and standalone markdown without duplicates", () => {
     const doc = new DOMParser().parseFromString(
       '<main><div data-turn="user"><div data-testid="user-message">Prompt</div></div><article data-turn="assistant"><div class="markdown">One</div></article><article><div class="markdown">Two</div></article><aside><div class="markdown">Ignore</div></aside></main>',

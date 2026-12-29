@@ -47,7 +47,7 @@ try {
         body: fixture
           .replace(
             "</pre></div></div>",
-            "</pre></div></div><div class=actions style=display:flex><button data-testid=copy-turn-action-button>Copy</button><button>Share</button></div>",
+            "</pre></div></div><div class=actions style=display:inline-flex><button data-testid=copy-turn-action-button>Copy</button><button>Share</button></div>",
           )
           .replace(
             'data-message-author-role="assistant" data-message-id="a2"',
@@ -232,6 +232,18 @@ try {
     return tab;
   };
   assert.equal(await page.locator(".actions .single button").count(), 3);
+  const edge = await page
+    .locator(".actions .single")
+    .evaluate(
+      (el) =>
+        el.getBoundingClientRect().right -
+        document.querySelector('[data-message-id="a1"]').getBoundingClientRect()
+          .right,
+    );
+  assert.ok(
+    Math.abs(edge) < 2,
+    "Response icons should align to the answer column",
+  );
   for (const d of ["Word", "PDF"]) {
     const tab = await open(() =>
       page
@@ -268,6 +280,7 @@ try {
     second.removeAttribute("data-turn");
     second.removeAttribute("data-message-id");
     second.querySelector(".markdown").removeAttribute("class");
+    second.before(document.querySelector('[data-message-id="q2"]'));
     const actions = document.createElement("div");
     actions.className = "alternate-actions";
     actions.innerHTML =
@@ -275,6 +288,32 @@ try {
     second.after(actions);
   });
   await page.locator(".alternate-actions .single").waitFor();
+  const answer = await open(() =>
+    page.locator(".alternate-actions .single button").nth(1).click(),
+  );
+  assert.match(
+    await answer.locator(".pair").last().innerText(),
+    /Compare models/,
+  );
+  assert.equal(
+    await answer
+      .locator(".choices")
+      .evaluate((el) => el.scrollWidth === el.clientWidth),
+    true,
+  );
+  const [singleFile] = await Promise.all([
+    answer.waitForEvent("download"),
+    answer.getByText("Download Word").click(),
+  ]);
+  const singleXml = strFromU8(
+    unzipSync(readFileSync(await singleFile.path()))["word/document.xml"],
+  );
+  assert.match(singleXml, /Linear algebra/);
+  assert.doesNotMatch(singleXml, /Compare models|Calculus/);
+  await answer.getByText("Include matching prompts").click();
+  assert.match(await answer.locator(".paper").innerText(), /Compare models/);
+  await answer.close();
+  await page.bringToFront();
   const picker = await open(() => click('[aria-label="Choose responses"]'));
   assert.equal(
     await picker.locator("details.scope[open] .choices input").count(),

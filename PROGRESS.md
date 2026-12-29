@@ -12,3 +12,5 @@
 
 0.1.2 increases the floating toolbar to 179 × 36 CSS pixels. Chromium verified the dimensions. All 46 tests, both browser suites and archive verification passed.
 0.1.3 uses action rows to recover answers without message attributes, opens the response picker directly and anchors settings during destination toggles. Chromium checked alternate layouts and manual selection. Live user layout still needs confirmation.
+
+0.1.4 pairs prompt and response excerpts, targets the clicked answer and aligns its icons to the answer edge. All 47 tests, both synthetic Chromium suites and ZIP verification passed. Checked single-answer Word XML and prompt inclusion. Live ChatGPT layout and Google OAuth remain unverified.

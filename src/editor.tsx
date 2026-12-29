@@ -14,7 +14,12 @@ import {
 } from "lucide-react";
 import { extractDocument } from "./extract";
 import sample from "../tests/fixtures/science.html?raw";
-import { type Snapshot, selectTurns, destinations } from "./presets";
+import {
+  type Snapshot,
+  selectTurns,
+  responsePairs,
+  destinations,
+} from "./presets";
 import { usePrefs, download } from "./prefs";
 import { Check, Settings, Preset } from "./settings";
 import { Preview } from "./preview";
@@ -76,11 +81,8 @@ const configured = !!chrome.runtime.getManifest().oauth2?.client_id;
 function Editor({ snapshot }: { snapshot: Snapshot }) {
   const { prefs, save, ready, error } = usePrefs();
   const { doc, focus, selection } = snapshot;
-  const responses = useMemo(
-    () => doc.turns.filter((t) => t.role === "assistant"),
-    [doc],
-  );
-  const all = responses.map((t) => t.id);
+  const responses = useMemo(() => responsePairs(doc), [doc]);
+  const all = responses.map(({ response }) => response.id);
   const [ids, pick] = useState(focus ? [focus] : all);
   const [range, useRange] = useState(!!selection);
   const [prompts, include] = useState<boolean>();
@@ -96,6 +98,12 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
   const [url, link] = useState("");
   const [zoom, scale] = useState(1);
   const [sourceList, showSources] = useState(false);
+  useEffect(() => {
+    if (ready && focus)
+      document
+        .querySelector(".choices label:has(:checked)")
+        ?.scrollIntoView({ block: "nearest" });
+  }, [ready, focus]);
   const prompt =
     prompts ?? !(ids.length === 1 ? prefs.omitSingle : prefs.omitAll);
   const selected = useMemo(
@@ -268,7 +276,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                     <button onClick={() => pick([])}>Clear</button>
                   </div>
                   <div className="choices">
-                    {responses.map((t, i) => (
+                    {responses.map(({ response: t, prompts: questions }, i) => (
                       <Check
                         key={t.id}
                         value={ids.includes(t.id)}
@@ -280,8 +288,16 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                           )
                         }
                       >
-                        <span>
-                          {i + 1}. {excerpt(t.blocks) || "Response"}
+                        <span className="pair">
+                          <span className="question">
+                            <b>Prompt {i + 1}</b>{" "}
+                            {questions
+                              .map((q) => excerpt(q.blocks))
+                              .join(" ") || "Unavailable"}
+                          </span>
+                          <span>
+                            <b>Response</b> {excerpt(t.blocks) || "Response"}
+                          </span>
                         </span>
                       </Check>
                     ))}

@@ -3,13 +3,15 @@ import { equationElement, mathSelector, splitMath } from "./math";
 import { media } from "./media";
 export { mathSelector, readMath } from "./math";
 export { sanitizeSvg } from "./markup";
-const message =
-  '[data-message-author-role="user"],[data-message-author-role="assistant"],[data-testid="user-message"],[data-testid="assistant-message"],[data-turn="assistant"],[data-turn="user"]';
-const fallback = ".markdown,.prose,[data-message-content],.user-message-bubble";
+const userSelector =
+  '[data-message-author-role="user"],[data-turn="user"],[data-testid="user-message"],[data-role="user"],.user-message-bubble,[data-user-message]';
+const assistantSelector =
+  '[data-message-author-role="assistant"],[data-testid="assistant-message"],[data-turn="assistant"],[data-role="assistant"]';
+const message = userSelector + "," + assistantSelector;
+const fallback = ".markdown,.prose,[data-message-content]";
+const inferredUsers = new WeakSet<Element>();
 export function messageRole(el: Element): Turn["role"] {
-  return el.matches(
-    '[data-message-author-role="user"],[data-turn="user"],[data-testid="user-message"],.user-message-bubble',
-  )
+  return el.matches(userSelector) || inferredUsers.has(el)
     ? "user"
     : "assistant";
 }
@@ -58,9 +60,7 @@ function responseRows(doc: Document) {
       if (actions.length >= 2 && (labeled || actions.length >= 4)) {
         if (
           !row.querySelector("textarea,input,[contenteditable=true]") &&
-          !Array.from(actions).some((a) =>
-            /edit (message|prompt)/i.test(a.getAttribute("aria-label") ?? ""),
-          )
+          !Array.from(actions).some((a) => a.matches(editSelector))
         )
           found.add(row);
         break;
@@ -73,47 +73,68 @@ function responseRows(doc: Document) {
       !Array.from(found).some((other) => other !== row && row.contains(other)),
   );
 }
+// Only associate an action row with the content preceding it in its own turn.
+// A prompt can be the only explicitly marked node in a question/answer pair.
 function connectRows(doc: Document, roots: Element[]) {
   const groups = responseRows(doc);
   for (const row of groups) {
     let branch = row;
     while (branch.parentElement) {
       const parent = branch.parentElement;
-      if (
-        parent.matches("body,html") ||
-        groups.some((other) => other !== row && parent.contains(other))
-      )
-        break;
-      const candidates = roots.filter(
-        (el) => parent.contains(el) || el === parent,
-      );
-      if (candidates.length) {
-        if (
-          candidates.length === 1 &&
-          messageRole(candidates[0]) === "assistant"
-        )
-          rows.set(candidates[0], row);
-        break;
-      }
+      if (parent.matches("body,html")) break;
       let content = branch.previousElementSibling;
       while (
         content &&
-        !content.matches(prose) &&
-        !content.querySelector(prose)
+        !content.matches(prose + "," + message) &&
+        !content.querySelector(prose + "," + message)
       )
         content = content.previousElementSibling;
       if (content) {
         if (
-          content.matches(message + ",.user-message-bubble") ||
-          content.querySelector(message + ",.user-message-bubble") ||
           content.closest(excluded) ||
-          content.querySelector("textarea,[contenteditable=true]")
+          content.querySelector("textarea,[contenteditable=true]") ||
+          groups.some((other) => content!.contains(other))
         )
           break;
-        if (roots.some((el) => el.contains(content))) break;
-        const body = content.matches("p,h1,h2,h3,ul,ol,pre") ? parent : content;
-        roots.push(body);
-        rows.set(body, row);
+        const candidate = content;
+        const known = roots.filter(
+          (el) => candidate.contains(el) || el.contains(candidate),
+        );
+        let answer = known
+          .filter((el) => messageRole(el) === "assistant")
+          .at(-1);
+        if (!answer) {
+          if (
+            candidate.matches(userSelector) ||
+            candidate.closest(userSelector)
+          )
+            break;
+          const prompt = known
+            .filter((el) => messageRole(el) === "user")
+            .at(-1);
+          if (prompt) {
+            if (prompt.contains(candidate)) break;
+            let child = prompt;
+            while (child.parentElement && child.parentElement !== candidate)
+              child = child.parentElement;
+            const next = child.nextElementSibling;
+            if (!next || (!next.matches(prose) && !next.querySelector(prose)))
+              break;
+            answer = next;
+          } else {
+            const flat = candidate.matches("p,h1,h2,h3,ul,ol,pre");
+            if (
+              flat &&
+              groups.some((other) => other !== row && parent.contains(other))
+            )
+              break;
+            answer = flat ? parent : candidate;
+          }
+          roots.push(answer);
+        }
+        const previous = rows.get(answer);
+        if (previous && groups.includes(previous)) break;
+        rows.set(answer, row);
         break;
       }
       if (parent.matches(turnSelector + ',main,[role="main"]')) break;
@@ -121,9 +142,35 @@ function connectRows(doc: Document, roots: Element[]) {
     }
   }
 }
+const editSelector =
+  '[aria-label*="edit message" i],[aria-label*="edit prompt" i],[aria-label="edit" i],[data-testid*="edit-message"],[data-testid*="edit-turn"]';
+function promptElements(doc: Document) {
+  const prompts = new Set<Element>();
+  for (const edit of doc.querySelectorAll(editSelector)) {
+    const turn = edit.closest(turnSelector);
+    if (!turn || turn.querySelector(message) || turn.closest(excluded))
+      continue;
+    const text = turn.querySelector(
+      ".whitespace-pre-wrap,[data-message-content],.markdown,.prose",
+    );
+    if (text) prompts.add(text);
+  }
+  for (const text of doc.querySelectorAll(".whitespace-pre-wrap")) {
+    if (
+      text.closest(message + ",pre,code,form," + fallback) ||
+      text.querySelector(message)
+    )
+      continue;
+    if (text.closest(".justify-end,.items-end,.self-end,[class*=user-message]"))
+      prompts.add(text);
+  }
+  for (const el of prompts) inferredUsers.add(el);
+  return prompts;
+}
 export function messageElements(doc: Document): Element[] {
+  const prompts = promptElements(doc);
   const roots = Array.from(
-    doc.querySelectorAll(message + "," + fallback),
+    new Set([...doc.querySelectorAll(message + "," + fallback), ...prompts]),
   ).filter(
     (el) =>
       (el.matches(message)
@@ -142,7 +189,9 @@ export function messageElements(doc: Document): Element[] {
   );
   roots.forEach((root) => rows.delete(root));
   connectRows(doc, roots);
-  return roots.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
+  return roots.sort((a, b) =>
+    (rows.get(a) ?? a).compareDocumentPosition(rows.get(b) ?? b) & 4 ? -1 : 1,
+  );
 }
 export function messageId(el: Element, index: number) {
   return el.getAttribute("data-message-id") || "turn-" + index;
@@ -251,7 +300,12 @@ function capture(root: Element, index: number, range?: Range): Turn {
       }
       if (node.nodeType !== Node.ELEMENT_NODE) return;
       const el = node as Element;
-      if (hidden(el)) return;
+      if (
+        hidden(el) ||
+        el === rows.get(root) ||
+        (role === "assistant" && messageRole(el) === "user")
+      )
+        return;
       if (el.matches(mathSelector)) {
         const math = equationElement(el, warn);
         if (math.mathml || math.tex) append(math);
@@ -378,8 +432,18 @@ function capture(root: Element, index: number, range?: Range): Turn {
   const blocks = parse(root);
   return { id: messageId(root, index), role, blocks, warnings: [...warnings] };
 }
-export function extractDocument(doc: Document): ExportDocument {
-  const turns = messageElements(doc).map((root, index) => capture(root, index));
+export function extractDocument(
+  doc: Document,
+  roots = messageElements(doc),
+): ExportDocument {
+  const turns = roots.map((root, index) => capture(root, index));
+  const used = new Set<string>();
+  for (const turn of turns) {
+    const original = turn.id;
+    let suffix = 1;
+    while (used.has(turn.id)) turn.id = original + "-" + suffix++;
+    used.add(turn.id);
+  }
   return {
     title: doc.title.trim() || "ChatGPT conversation",
     url: doc.URL.split(/[?#]/)[0],

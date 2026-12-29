@@ -18,7 +18,6 @@ import {
   messageElements,
   messageRole,
   actionRow,
-  messageId,
 } from "./extract";
 import {
   destinations,
@@ -306,13 +305,15 @@ function App() {
           : undefined;
       if (!root && range && !range.isCollapsed && !selection)
         throw Error("Select text within one message or clear the selection.");
-      const doc = extractDocument(document);
+      const roots = messageElements(document);
+      const doc = extractDocument(document, roots);
       if (manual && root) doc.turns = [capturePointedAnswer(root)];
-      const focus = manual
-        ? doc.turns[0].id
-        : root
-          ? messageId(root, messageElements(document).indexOf(root))
-          : undefined;
+      const clicked = root
+        ? doc.turns[manual ? 0 : roots.indexOf(root)]
+        : undefined;
+      if (root && clicked?.role !== "assistant")
+        throw Error("This response changed. Click its export button again.");
+      const focus = clicked?.id;
       if (!doc.turns.some((t) => t.role === "assistant") && !selection) {
         setPointing(destination);
         show(
@@ -349,12 +350,28 @@ function App() {
   }
   useEffect(() => {
     const mounted = new Map<Element, HTMLElement>();
+    function align() {
+      for (const [root, anchor] of mounted) {
+        const row = actionRow(root);
+        if (!row || anchor.parentElement !== row) continue;
+        const edge = root.getBoundingClientRect().right;
+        const natural =
+          anchor.getBoundingClientRect().right -
+          Number(anchor.dataset.shift ?? 0);
+        const shift = Math.max(0, Math.round(edge - natural));
+        anchor.dataset.shift = String(shift);
+        anchor.style.transform = "translateX(" + shift + "px)";
+      }
+    }
+    const sizes = new ResizeObserver(align);
     let queued = false;
     const scan = () => {
       queued = false;
       const roots = messageElements(document);
       for (const [root, anchor] of mounted)
         if (!roots.includes(root)) {
+          sizes.unobserve(root);
+          sizes.unobserve(anchor);
           anchor.remove();
           mounted.delete(root);
         }
@@ -365,6 +382,7 @@ function App() {
         const existing = mounted.get(el);
         if (existing?.parentElement === parent) continue;
         const anchor = existing ?? document.createElement("div");
+        delete anchor.dataset.shift;
         anchor.dataset.exporterIgnore = "";
         anchor.style.cssText = actions
           ? "display:flex;margin-inline-start:auto;align-self:center;flex:none;color:inherit"
@@ -395,7 +413,10 @@ function App() {
           mounted.set(el, anchor);
         }
         parent.append(anchor);
+        sizes.observe(el);
+        sizes.observe(anchor);
       }
+      align();
     };
     const observer = new MutationObserver(() => {
       if (!queued) {
@@ -405,7 +426,10 @@ function App() {
     });
     scan();
     observer.observe(document.body, { subtree: true, childList: true });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      sizes.disconnect();
+    };
   }, []);
   if (!ready && !error) return null;
   const tip = (text: string) => (
