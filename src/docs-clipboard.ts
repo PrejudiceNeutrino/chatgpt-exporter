@@ -25,7 +25,8 @@ const symbols = new Map(
     "×": "times",
     "≤": "leq",
     "≥": "geq",
-    "≠": "neq",
+    // Docs uses the native command \ne for both TeX spellings.
+    "≠": "ne",
     "⋅": "cdot",
   }),
 );

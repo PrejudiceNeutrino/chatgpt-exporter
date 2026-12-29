@@ -62,6 +62,7 @@
   {"id":"LIN19","domain":"Linear algebra","feature":"Rank and nullity","tex":"\\operatorname{rank}(A)+\\dim(\\ker A)=n"},
   {"id":"LIN20","domain":"Linear algebra","feature":"Column vector","tex":"\\mathbf{x}=\\begin{bmatrix}x_1\\\\x_2\\\\x_3\\end{bmatrix}"},
   {"id":"LIN21","domain":"Linear algebra","feature":"Explicit italic coordinates","tex":"\\mathit{x}_1+\\mathit{x}_2=0"},
+  {"id":"LIN22","domain":"Linear algebra","feature":"Bold and italic F with a not-equal sign","tex":"\\mathbf{F} \\neq F"},
   {"id":"PHY01","domain":"Physics","feature":"Stationary Schrödinger equation","tex":"\\frac{\\partial^2\\psi}{\\partial x^2}+\\frac{2m}{\\hbar^2}(E-V)\\psi=0"},
   {"id":"PHY02","domain":"Physics","feature":"Gauss law","tex":"\\oint_{\\partial V}\\mathbf E\\cdot d\\mathbf A=\\frac{Q_{\\mathrm{enc}}}{\\epsilon_0}"},
   {"id":"PHY03","domain":"Physics","feature":"Carbon-14 beta decay","tex":"\\mathrm{{}^{14}_{6}C}\\rightarrow\\mathrm{{}^{14}_{7}N}+e^-+\\bar{\\nu}_e"},

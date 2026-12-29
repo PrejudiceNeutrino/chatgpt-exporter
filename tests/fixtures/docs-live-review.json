@@ -119,6 +119,16 @@
     "recopy": true,
     "match": true
   },
+  "LIN22": {
+    "date": "2026-12-29",
+    "status": "verified",
+    "paste": true,
+    "native": true,
+    "visual": true,
+    "edit": true,
+    "recopy": true,
+    "match": true
+  },
   "LIN01": {
     "date": "2026-12-29",
     "status": "verified",

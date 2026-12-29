@@ -199,7 +199,7 @@ function inspect(slice: string, xml: string, id: string) {
     times: "×",
     leq: "≤",
     geq: "≥",
-    neq: "≠",
+    ne: "≠",
     cdot: "⋅",
     intab: "∫",
     ointab: "∮",
@@ -249,6 +249,7 @@ function inspect(slice: string, xml: string, id: string) {
   }
   // Distinct mathematical alphabets cannot flatten to two identical tokens.
   const variants: Record<string, [string, string]> = {
+    LIN22: ["\u{1d405}", "F"],
     LIN01: ["𝐱", "x"],
     LIN02: ["ℝ", "R"],
     LIN03: ["ℋ", "H"],

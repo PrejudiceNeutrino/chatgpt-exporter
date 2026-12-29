@@ -84,6 +84,15 @@ it("encodes contrasting mathematical alphabets without normalizing their glyphs"
     ),
   ).toBe("\x1aℎ𝝎ℂℤ𝟏𝟐\x1e");
 });
+it.each(["\\neq", "\\ne", "\u2260"])(
+  "encodes %s as the Docs not-equal command after a bold F",
+  (op) => {
+    expect(slice("\\mathbf{F} " + op + " F")).toEqual([
+      "\x1a\u{1d405}\x1fF\x1e",
+      [[3, "\\ne"]],
+    ]);
+  },
+);
 it("inherits mstyle and row variants and indexes functions after astral glyphs in UTF-16 units", () => {
   expect(
     raw(
