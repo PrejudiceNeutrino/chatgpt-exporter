@@ -388,6 +388,55 @@ function App() {
   }
   useEffect(() => {
     const mounted = new Map<Element, HTMLElement>();
+    const floating = new Set<Element>();
+    let frame = 0;
+    function positionButtons() {
+      frame = 0;
+      for (const [answer, anchor] of mounted) {
+        const strip = actionRow(answer);
+        const control = strip?.querySelector('button,[role="button"]');
+        const line = control?.getBoundingClientRect();
+        const bounds = answer.getBoundingClientRect();
+        const y = line?.height
+          ? line.top + line.height / 2
+          : bounds.bottom + 18;
+        if (!floating.has(answer)) {
+          const button = anchor.shadowRoot?.querySelector("button:last-child");
+          if (!button || y < 0 || y > innerHeight) continue;
+          const rect = button.getBoundingClientRect();
+          if (
+            rect.width &&
+            document
+              .elementsFromPoint(
+                rect.left + rect.width / 2,
+                rect.top + rect.height / 2,
+              )
+              .includes(anchor)
+          )
+            continue;
+          // A hidden or clipped host can still have a full layout box.
+          floating.add(answer);
+          document.body.append(anchor);
+          anchor.style.cssText =
+            "position:fixed!important;z-index:2147483645;width:100px;pointer-events:auto";
+        }
+        const right = Math.min(
+          innerWidth - 8,
+          bounds.right || strip?.getBoundingClientRect().right || 0,
+        );
+        const visible =
+          y > 0 &&
+          y < innerHeight &&
+          right >= 100 &&
+          (line?.height || bounds.height);
+        anchor.style.display = visible ? "block" : "none";
+        anchor.style.left = right - 100 + "px";
+        anchor.style.top = y - 19 + "px";
+      }
+    }
+    const schedulePosition = () => {
+      if (!frame) frame = requestAnimationFrame(positionButtons);
+    };
     let queued = false;
     const scan = () => {
       queued = false;
@@ -399,6 +448,7 @@ function App() {
       for (const [el, anchor] of mounted) {
         if (answers.has(el)) continue;
         anchor.remove();
+        floating.delete(el);
         mounted.delete(el);
       }
       for (const el of answers) {
@@ -407,6 +457,8 @@ function App() {
           anchor = document.createElement("div");
           anchor.dataset.exporterIgnore = "";
           anchor.dataset.exporterResponse = "";
+          // Keep page rules for empty markdown children from hiding the shadow host.
+          anchor.textContent = "\u200b";
           anchor.style.cssText =
             "display:block!important;width:100%;min-height:38px;flex:none;grid-column:1/-1;clear:both;color:inherit;pointer-events:auto";
           const shadow = anchor.attachShadow({ mode: "open" });
@@ -433,6 +485,10 @@ function App() {
           );
           mounted.set(el, anchor);
         }
+        if (floating.has(el)) {
+          if (!anchor.isConnected) document.body.append(anchor);
+          continue;
+        }
         // Reserve a real line under the answer, before any nested action strip.
         // External strips already follow the answer in document order.
         const before = actionRow(el);
@@ -440,6 +496,7 @@ function App() {
           if (before.previousElementSibling !== anchor) before.before(anchor);
         } else if (el.lastElementChild !== anchor) el.append(anchor);
       }
+      schedulePosition();
     };
     const observer = new MutationObserver(() => {
       if (!queued) {
@@ -448,6 +505,8 @@ function App() {
       }
     });
     scan();
+    window.addEventListener("scroll", schedulePosition, true);
+    window.addEventListener("resize", schedulePosition);
     observer.observe(document.body, {
       subtree: true,
       childList: true,
@@ -462,6 +521,10 @@ function App() {
     });
     return () => {
       observer.disconnect();
+      window.removeEventListener("scroll", schedulePosition, true);
+      window.removeEventListener("resize", schedulePosition);
+      cancelAnimationFrame(frame);
+      for (const anchor of mounted.values()) anchor.remove();
     };
   }, []);
   if (!ready && !error) return null;

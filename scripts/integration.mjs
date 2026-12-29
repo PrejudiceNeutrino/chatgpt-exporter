@@ -501,6 +501,23 @@ try {
   await recovered.close();
   await page.bringToFront();
   await page.evaluate(() => {
+    document.querySelector("main").innerHTML = `
+      <article><div data-message-author-role="assistant" style="height:48px;overflow:hidden">
+        <p style="margin:0;height:48px">Clipped reply</p>
+      </div><div><button aria-label="Copy response">Copy</button><button>Share</button></div></article>`;
+  });
+  const escaped = page.locator("body > [data-exporter-response] .single");
+  await escaped.waitFor({ timeout: 5000 });
+  assert.equal(await escaped.locator("button").count(), 3);
+  const clipped = await open(() =>
+    escaped
+      .getByRole("button", { name: "Export this response to Word" })
+      .click(),
+  );
+  assert.match(await clipped.locator(".paper").innerText(), /Clipped reply/);
+  await clipped.close();
+  await page.bringToFront();
+  await page.evaluate(() => {
     document.querySelector("main").innerHTML =
       "<div><p>First sentence</p><p>Second sentence</p></div>";
   });
