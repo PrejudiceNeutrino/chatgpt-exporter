@@ -23,3 +23,4 @@
 0.2.2 shows current body font and size in preset labels, with display equation size and margins under the picker. All 251 tests, four browser suites and 53-file archive verification passed.
 
 0.2.3 adds Word MathML, native Google Docs slices, transparent PNG and LaTeX hover actions. Verified 257 tests, four packaged browser suites and 53 archive files. Live Google Docs paste and edit checks are recorded in docs/COMPATIBILITY.md. Clipboard copying requires no OAuth or Docs content script. No test document identifiers or raw clipboard records are bundled.
+0.2.4 preserves supported framed cards in PDF and adds Print original reply from the single-response PDF editor. Verified 257 tests, four browser suites, a rendered two-column PDF card and archive. Emulated print media isolated the intended answer and kept a clickable image visible. The native dialog and live ChatGPT image provider remain unverified.

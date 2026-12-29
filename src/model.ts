@@ -35,7 +35,7 @@ export type Cell = {
   rowSpan?: number;
   colSpan?: number;
 };
-export type Block =
+export type Block = { pdfCard?: import("./extract/card").PrintCard } & (
   | { type: "paragraph" | "caption"; children: Inline[] }
   | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children: Inline[] }
   | { type: "quote"; blocks: Block[] }
@@ -44,7 +44,8 @@ export type Block =
   | { type: "code"; text: string; language?: string }
   | { type: "rule" }
   | MathNode
-  | Media;
+  | Media
+);
 export interface Turn {
   id: string;
   pageBreak?: boolean;

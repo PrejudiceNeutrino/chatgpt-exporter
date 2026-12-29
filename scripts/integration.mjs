@@ -310,9 +310,20 @@ try {
     Math.abs(edge) < 2,
     "Response icons should align to the answer column",
   );
+  await page.locator("[data-message-id=a2]").evaluate((el) => {
+    const button = document.createElement("button");
+    const img = new Image();
+    img.id = "clickable-visual";
+    img.alt = "Clickable visual";
+    img.src =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    button.append(img);
+    el.prepend(button);
+  });
   for (const d of ["Word", "PDF"]) {
     const tab = await open(() =>
       page
+        .locator('[data-exporter-response="2"]')
         .getByRole("button", { name: "Export this response to " + d })
         .last()
         .click(),
@@ -320,11 +331,34 @@ try {
     assert.match(await tab.locator(".paper").innerText(), /Linear algebra/);
     assert.doesNotMatch(await tab.locator(".paper").innerText(), /Calculus/);
     assert.equal(await tab.locator(".tabs [aria-pressed=true]").innerText(), d);
+    if (d === "PDF") {
+      await page.emulateMedia({ media: "print" });
+      await evaluate(
+        `window.print=()=>{globalThis.printed=document.body.innerText;globalThis.visibleImage=document.querySelector("#clickable-visual").getBoundingClientRect().width}`,
+      );
+      await tab.getByText("Original chat layout").click();
+      await tab.getByText("Print original reply").click();
+      await page.waitForTimeout(350);
+      const printed = await evaluate("globalThis.printed");
+      assert.match(printed, /Linear algebra/);
+      assert.ok(await evaluate("globalThis.visibleImage"));
+      assert.doesNotMatch(
+        printed,
+        /Calculus|Compare models|Derive the integral/,
+      );
+      await page.emulateMedia({ media: "screen" });
+    }
     await tab.close();
     await page.bringToFront();
   }
+  await page
+    .locator("#clickable-visual")
+    .evaluate((img) => img.parentElement.remove());
   const first = await open(() =>
-    page.locator(".single button").first().click(),
+    page
+      .locator('[data-exporter-response="1"]')
+      .getByRole("button", { name: "Export this response to Google Docs" })
+      .click(),
   );
   assert.match(await first.locator(".paper").innerText(), /Calculus/);
   assert.doesNotMatch(

@@ -1,3 +1,4 @@
+import type { CardPart } from "./extract/card";
 import {
   createElement,
   useLayoutEffect,
@@ -230,8 +231,55 @@ export function Preview({
       text
     );
   }
+  function cardPart(part: CardPart | string, index: number): React.ReactNode {
+    if (typeof part === "string") return part;
+    const { style, visual } = part;
+    if (visual?.type === "media") {
+      const src =
+        visual.kind === "svg"
+          ? "data:image/svg+xml;charset=utf-8," +
+            encodeURIComponent(visual.data)
+          : visual.data;
+      return <img key={index} style={style} src={src} alt={visual.alt} />;
+    }
+    return (
+      <div key={index} style={style}>
+        {visual ? (
+          <Formula
+            node={visual}
+            style={{
+              ...s.displayMath,
+              size: parseFloat(style.fontSize) * 0.75,
+              color: style.color,
+              before: 0,
+              after: 0,
+            }}
+          />
+        ) : (
+          part.children?.map(cardPart)
+        )}
+      </div>
+    );
+  }
   function blocks(items: Block[], category: Category): React.ReactNode {
+    let next = 0;
     return items.map((b, i) => {
+      if (i < next) return null;
+      if (paginated && b.pdfCard) {
+        const card = b.pdfCard;
+        next = i + card.count;
+        const zoom = Math.min(
+          1,
+          (((width - page.margin * 2) * 96) / 25.4 - 1) / card.width,
+        );
+        return (
+          <div key={i} className="chat-card">
+            <div style={{ zoom, width: card.width }}>
+              {cardPart(card.root, 0)}
+            </div>
+          </div>
+        );
+      }
       switch (b.type) {
         case "heading":
           return createElement(

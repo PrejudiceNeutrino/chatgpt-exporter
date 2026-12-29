@@ -31,6 +31,11 @@ try {
  <p>$$\begin{aligned}x&amp;=1\\y&amp;=2\end{aligned}$$</p>
  <p>$$${matrix}$$</p><p>$$${long}$$</p>
  <math display="block"><mtable columnlines="solid"><mtr><mtd><mn>12</mn></mtd><mtd><mn>34</mn></mtd></mtr></mtable></math>
+ <div style="background:#1d1d1d;border:1px solid #555;border-radius:16px;padding:14px;text-align:center;font:16px Arial">
+ <div style="border:1px solid #555;border-radius:8px;padding:8px"><strong>Original equation</strong><math display="block"><mi>x</mi></math></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+ <div style="border:1px solid #555;border-radius:8px;padding:8px">Word<div style="color:#49d479">Editable</div></div>
+ <div style="border:1px solid #555;border-radius:8px;padding:8px">Google Docs<div style="color:#ffa650">Clipboard</div></div></div></div>
  <figure><svg class="curve" width="300" height="100" viewBox="0 0 300 100"><defs><marker id="tip" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0,0 4,2 0,4" fill="#148dcc"/></marker></defs><path d="M10 90 Q100 5 280 18"/><text x="120" y="70">Signal</text></svg><figcaption>Figure 1. Signal</figcaption></figure>
  </article><article data-turn="assistant"><h2>Measurement series</h2>
  <table><caption>Table 1. Readings</caption><thead><tr><th>Trial number</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
@@ -50,6 +55,12 @@ try {
       .click(),
   ]);
   await editor.locator(".page-sheet").first().waitFor();
+  const card = editor.locator(".paper .chat-card");
+  await card.waitFor();
+  const left = await card.getByText("Editable").boundingBox();
+  const right = await card.getByText("Clipboard").boundingBox();
+  assert.ok(right.x > left.x + 160 && Math.abs(right.y - left.y) < 2);
+  await card.screenshot({ path: "artifacts/chat-card.png" });
   await editor.getByText("Select all").click();
   await editor.locator(".paper table").first().waitFor();
   await editor.getByText("Manual page breaks").click();

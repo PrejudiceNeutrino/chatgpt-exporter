@@ -171,3 +171,20 @@
     break-before: page;
   }
 }
+
+.paper .chat-card {
+  break-inside: avoid;
+  margin: 10pt auto;
+  display: flex;
+  justify-content: center;
+  overflow-wrap: normal;
+}
+.chat-card > div {
+  flex: none;
+}
+.chat-card .katex-display {
+  margin: 0;
+}
+.paper .chat-card img {
+  max-height: none;
+}

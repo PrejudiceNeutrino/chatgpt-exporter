@@ -406,6 +406,44 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               </div>
             </details>
           )}
+          {destination === "PDF" &&
+            snapshot.printKey &&
+            snapshot.sourceTab &&
+            !range &&
+            selected.turns.length === 1 &&
+            selected.turns[0].id === focus && (
+              <details className="stack">
+                <summary>Original chat layout</summary>
+                <p>
+                  Print this reply directly from the open chat to keep its cards
+                  and visible images. This uses ChatGPT styling and Chrome print
+                  settings. Enable background graphics.
+                </p>
+                <button
+                  type="button"
+                  disabled={!!progress}
+                  onClick={() =>
+                    task("Opening chat print dialog...", async () => {
+                      await chrome.tabs.update(snapshot.sourceTab!, {
+                        active: true,
+                      });
+                      const ok = await chrome.tabs
+                        .sendMessage(snapshot.sourceTab!, {
+                          type: "print-chat",
+                          key: snapshot.printKey,
+                        })
+                        .catch(() => false);
+                      if (!ok)
+                        throw Error(
+                          "Reopen PDF from the reply in ChatGPT. Its original layout has changed or expired.",
+                        );
+                    })
+                  }
+                >
+                  Print original reply
+                </button>
+              </details>
+            )}
           {destination === "PDF" && sources.length > 0 && (
             <Check value={sourceList} onChange={showSources}>
               Include equation source appendix

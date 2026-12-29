@@ -1,3 +1,4 @@
+import { captureCard } from "./card";
 import type { Block, ExportDocument, Inline, Turn } from "../model";
 import { equationElement, mathSelector, splitMath } from "./math";
 import { media } from "./media";
@@ -263,7 +264,7 @@ function capture(root: Element, index: number, range?: Range): Turn {
     }
     return Array.from(node.childNodes, selectedText).join("");
   }
-  function parse(parent: Element): Block[] {
+  function parse(parent: Element, insideCard = false): Block[] {
     const blocks: Block[] = [];
     let pending: Inline[] = [];
     function flush() {
@@ -339,7 +340,7 @@ function capture(root: Element, index: number, range?: Range): Turn {
       if (
         el.matches('button,[role="button"]') &&
         !el.matches(citation) &&
-        !el.querySelector("a") &&
+        !el.querySelector("a,img,canvas") &&
         !el.closest(citation)
       )
         return;
@@ -370,6 +371,11 @@ function capture(root: Element, index: number, range?: Range): Turn {
         )
       ) {
         flush();
+        const startIndex = blocks.length;
+        const card =
+          !range && !insideCard && role === "assistant"
+            ? captureCard(el)
+            : undefined;
         switch (el.localName) {
           case "hr":
             blocks.push({ type: "rule" });
@@ -403,7 +409,7 @@ function capture(root: Element, index: number, range?: Range): Turn {
                 type: "list",
                 ordered,
                 start,
-                items: selected.map(parse),
+                items: selected.map((item) => parse(item)),
               });
             break;
           }
@@ -433,7 +439,11 @@ function capture(root: Element, index: number, range?: Range): Turn {
             break;
           }
           default:
-            blocks.push(...parse(el));
+            blocks.push(...parse(el, insideCard || !!card));
+        }
+        if (card && blocks.length > startIndex) {
+          card.count = blocks.length - startIndex;
+          blocks[startIndex].pdfCard = card;
         }
         return;
       }

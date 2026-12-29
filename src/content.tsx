@@ -1,3 +1,4 @@
+import { printChat } from "./print-chat";
 import { UnsupportedEquation } from "./docs-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -34,7 +35,32 @@ import ui from "./ui.css?inline";
 import dock from "./dock.css?inline";
 const pending = new Map<string, Snapshot>();
 const deferred = new Map<string, { roots: WeakRef<Element>[]; url: string }>();
+const printTargets = new Map<
+  string,
+  { url: string; answer: WeakRef<Element>; text: string }
+>();
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
+  if (
+    m.type === "print-chat" &&
+    sender.url?.startsWith(chrome.runtime.getURL("editor.html"))
+  ) {
+    const entry = printTargets.get(m.key);
+    const answer = entry?.answer.deref();
+    if (
+      !entry ||
+      !answer ||
+      entry.url !== location.href ||
+      document.hidden ||
+      answer.textContent !== entry.text ||
+      messageRole(answer) !== "assistant" ||
+      !messageElements(document).includes(answer)
+    ) {
+      respond(false);
+      return;
+    }
+    respond(printChat(answer));
+    return;
+  }
   if (
     m.type === "expand" &&
     sender.url?.startsWith(chrome.runtime.getURL("editor.html"))
@@ -403,6 +429,15 @@ function App() {
             "Chat too large. Export one response or a smaller selection.",
           );
       }
+      if (root && !manual && focus && root.textContent) {
+        snapshot.printKey = key;
+        printTargets.set(key, {
+          url: location.href,
+          answer: new WeakRef(root),
+          text: root.textContent,
+        });
+        window.setTimeout(() => printTargets.delete(key), 600000);
+      }
       pending.set(key, snapshot);
       window.setTimeout(() => pending.delete(key), 60000);
       if (!(await chrome.runtime.sendMessage({ type: "preview", key })))
@@ -430,6 +465,13 @@ function App() {
           const button = anchor.shadowRoot?.querySelector("button:last-child");
           if (!button || y < 0 || y > innerHeight) continue;
           const rect = button.getBoundingClientRect();
+          // A button just outside the viewport can scroll into view normally.
+          if (
+            rect.height &&
+            (rect.top + rect.height / 2 < 0 ||
+              rect.top + rect.height / 2 >= innerHeight)
+          )
+            continue;
           if (
             rect.width &&
             document
@@ -477,6 +519,7 @@ function App() {
         floating.delete(el);
         mounted.delete(el);
       }
+      let ordinal = 0;
       for (const el of answers) {
         let anchor = mounted.get(el);
         if (!anchor) {
@@ -511,6 +554,7 @@ function App() {
           );
           mounted.set(el, anchor);
         }
+        anchor.dataset.exporterResponse = String(++ordinal);
         if (floating.has(el)) {
           if (!anchor.isConnected) document.body.append(anchor);
           continue;
