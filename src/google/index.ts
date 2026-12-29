@@ -65,6 +65,7 @@ export async function exportGoogle(
       ? sourcePlan(description, format.styles)
       : undefined;
   let blob: Blob | undefined;
+  let equationImages = 0;
   if (plan) warnings.push(...plan.warnings);
   else {
     progress("Preparing DOCX for Google Drive…");
@@ -81,8 +82,9 @@ export async function exportGoogle(
         warnings: [],
         blocks: appendix(sources),
       });
-    const result = await renderDocx(input, format);
+    const result = await renderDocx(input, format, "docs");
     blob = result.value;
+    equationImages = result.equationImages;
     warnings.push(...result.warnings);
   }
   progress(plan ? "Creating Google Doc…" : "Importing DOCX into Google Docs…");
@@ -171,13 +173,15 @@ export async function exportGoogle(
           " expression(s). Check notation against the source appendix and test editability in Docs.",
       );
     }
-    if (saved.images < media)
+    if (saved.images < media + equationImages)
       warnings.push(
         "Google reported " +
           saved.images +
           " inline object(s) for " +
           media +
-          " original visual(s). Check for missing images or diagrams.",
+          " original visual(s) and " +
+          equationImages +
+          " equation image(s). Check for missing visuals.",
       );
   }
   return { value: url, warnings: [...new Set(warnings)] };

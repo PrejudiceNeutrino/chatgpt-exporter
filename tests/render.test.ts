@@ -204,3 +204,20 @@ it("creates a well-formed Word package for the shared science corpus", async () 
     "<msup>",
   );
 });
+
+it("keeps a matrix editable in Word and respects explicit source fallback on Drive", async () => {
+  const matrix = String.raw`\begin{bmatrix}1&2\\3&4\end{bmatrix}`;
+  const doc = input([equation("x^2"), equation(matrix)]);
+  const word = await renderDocx(doc, format);
+  expect((await unzip(word.value))()).toContain("<m:m>");
+  const upload = await renderDocx(
+    doc,
+    { ...format, equationFallback: "source" },
+    "docs",
+  );
+  const xml = (await unzip(upload.value))();
+  expect(xml).toContain("<m:sSup>");
+  expect(xml).toContain("[Equation source:");
+  expect(upload.equationImages).toBe(0);
+  expect(upload.warnings.join(" ")).toContain("Equation 2");
+});

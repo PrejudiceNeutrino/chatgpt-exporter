@@ -7,7 +7,8 @@ import type {
   Inline,
   Report,
 } from "../model";
-import { toOmml, equationWidthEm } from "./math";
+import { docsEquation } from "../docs-clipboard";
+import { mathTree, toOmml, equationWidthEm } from "./math";
 import { diagram } from "../diagram";
 import { equationPng } from "../copy";
 import { useTypesetSource } from "../extract/math";
@@ -80,7 +81,9 @@ function paragraph(ctx: Context, body: string, rule = false) {
 export async function renderDocx(
   doc: ExportDocument,
   format: Format,
-): Promise<Report<Blob>> {
+  destination: "word" | "docs" = "word",
+): Promise<Report<Blob> & { equationImages: number }> {
+  const imageNumbers: number[] = [];
   const files: Record<string, Uint8Array> = {};
   const warnings: string[] = [],
     lists: string[] = [],
@@ -136,6 +139,18 @@ export async function renderDocx(
       const notice = (reason: string) =>
         warnings.push("Equation " + n + ": " + reason);
       try {
+        if (destination === "docs") {
+          // Drive imports OMML independently. Use native clipboard support as a
+          // conservative screen, never as proof of import fidelity.
+          const root = mathTree(item);
+          docsEquation(new XMLSerializer().serializeToString(root));
+          if (
+            root.querySelector(
+              'mtable,mmultiscripts,munderover mo[stretchy="true"],[mathvariant]:not([mathvariant="italic"])',
+            )
+          )
+            throw Error("Google import may change notation");
+        }
         const width = equationWidthEm(item, style.size);
         if (width * style.size > available) {
           style.size = Math.max(
@@ -144,7 +159,15 @@ export async function renderDocx(
           );
           notice("Wide expression. Check layout at " + style.size + " pt.");
         }
-        const equation = toOmml(item, style, notice, available / style.size);
+        const equation = toOmml(
+          item,
+          style,
+          (reason, changesNotation) => {
+            if (changesNotation) throw Error(reason);
+            notice(reason);
+          },
+          available / style.size,
+        );
         if (!standalone || !item.display) return equation;
         const { align } = format.styles.displayMath;
         return `<m:oMathPara><m:oMathParaPr><m:jc m:val="${align === "justify" ? "centerGroup" : align}"/></m:oMathParaPr>${equation}</m:oMathPara>`;
@@ -160,7 +183,13 @@ export async function renderDocx(
             const width = (image.width * style.size) / 31.5,
               height = (image.height * style.size) / 31.5;
             image.close();
-            if (width > ctx.width * 1.03 || height > page.height * 0.93)
+            // Fit just the drawing. Preserve the configured legibility floor.
+            const fit = Math.min(
+              1,
+              ctx.width / width,
+              (page.height * 0.93) / height,
+            );
+            if (style.size * fit < minSize - 0.01)
               throw Error("Fallback would be unreadable");
             const data = await new Promise<string>((resolve, reject) => {
               const reader = new FileReader();
@@ -173,9 +202,9 @@ export async function renderDocx(
                 type: "media",
                 kind: "image",
                 data,
-                width,
-                height,
-                alt: compatible ? item.tex : "Augmented matrix",
+                width: width * fit,
+                height: height * fit,
+                alt: compatible ? item.tex : "Equation " + n,
               },
               ++graphics,
               ctx.width,
@@ -185,13 +214,14 @@ export async function renderDocx(
             notice(
               "Embedded as a high-resolution image. The original source is retained.",
             );
+            imageNumbers.push(n);
             return drawing;
           } catch {
             // A failed or oversized image must fall back to the complete source.
           }
         }
         warnings.push(
-          `Equation ${n} could not be represented safely in Word. Its source is visible in the document.`,
+          `Equation ${n} could not be represented safely in ${destination === "docs" ? "Google Docs" : "Word"}. Its source is visible in the document.`,
         );
         return run(
           "code",
@@ -328,6 +358,22 @@ export async function renderDocx(
       width: page.width,
     });
   }
+  if (imageNumbers.length) {
+    const label =
+      imageNumbers.length === 1
+        ? "Equation " + imageNumbers[0] + " is"
+        : "Equations " + imageNumbers.join(", ") + " are";
+    content += paragraph(
+      { category: "caption", width: page.width, level: 0 },
+      run(
+        "caption",
+        label +
+          " embedded as " +
+          (imageNumbers.length === 1 ? "an image" : "images") +
+          " to preserve notation. Equation numbers follow document order.",
+      ),
+    );
+  }
   const source = `<export xmlns="urn:chatgpt-exporter:sources:v1" capturedAt="${x(doc.capturedAt)}"><title>${x(doc.title)}</title><url>${x(doc.url)}</url>${doc.turns.map((t) => `<turn id="${x(t.id)}" role="${x(t.role)}"/>`).join("")}${equations.join("")}${diagrams.join("")}</export>`;
   const main = `<w:document xmlns:w="${wp}" xmlns:m="${office}/math" xmlns:r="${office}/relationships" xmlns:wp="${drawing}/wordprocessingDrawing" xmlns:a="${drawing}/main" xmlns:pic="${drawing}/picture"><w:body>${content}${page.xml}</w:body></w:document>`;
   const xml: Record<string, string> = {
@@ -352,6 +398,7 @@ export async function renderDocx(
     );
   const bytes = zipSync(files, { level: 6 });
   return {
+    equationImages: imageNumbers.length,
     value: new Blob([new Uint8Array(bytes)], { type: mime }),
     warnings: [...new Set(warnings)],
   };

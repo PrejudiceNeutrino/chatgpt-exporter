@@ -27,11 +27,11 @@ Hover over a formula, choose an icon, then press **Ctrl+V** in the destination d
 | Choose | What you get |
 | --- | --- |
 | **W** | An editable equation in Word versions that accept MathML |
-| **G** | An editable Google Docs equation for supported notation, including fractions, roots, integrals, and chemical subscripts |
+| **G** | An experimental native Google Docs equation. [Check which expressions have been tested](docs/DOCS-EQUATIONS.md) |
 | **Code** | The original LaTeX source, when available |
 | **Image** | A high-resolution transparent PNG for layouts such as matrices and piecewise functions |
 
-**Copying into an existing Google Doc works without Google Cloud setup.** Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. The clipboard feature uses an undocumented Google Docs format that may change.
+**Copying into an existing Google Doc works without Google Cloud setup.** Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. If the G button refuses a formula, your clipboard keeps its previous contents. Choose the image button explicitly for a visual copy. The clipboard feature uses an undocumented Google Docs format that may change.
 
 ## Adjust the layout
 

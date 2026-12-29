@@ -84,6 +84,9 @@ function Formula({ node, style }: { node: MathNode; style: Typography }) {
   const formula = (
     <span
       title={equationLabel(node)}
+      data-math-source={
+        useTypesetSource(node) ? node.tex : node.mathml || node.tex
+      }
       className="formula"
       ref={ref}
       style={{ ...type(style, true), fontWeight: 400 }}
@@ -140,43 +143,31 @@ export function Preview({
         paper.className = "paper";
         paper.removeAttribute("inert");
         output.current!.replaceChildren(paper);
-      }
-      for (const el of paper.querySelectorAll<HTMLElement>(".formula")) {
-        el.style.zoom = "1";
-        el.classList.remove("wrap-math");
-        const width = el.parentElement!.clientWidth;
-        if (!width || el.scrollWidth <= width + 1) continue;
-        const size = parseFloat(el.style.fontSize);
-        const floor = Math.min(1, (format.minEquationSize ?? 9) / size);
-        const ratio = (width - 2) / el.scrollWidth;
-        el.style.zoom = String(Math.max(floor, ratio));
-        if (ratio < floor) {
-          el.classList.add("wrap-math");
-          if (el.scrollWidth * floor > width + 2) {
-            notes.add(
-              "An equation exceeds the available width. Use landscape or smaller margins. Oversized PDF formulas show their source.",
-            );
-            if (paginated) {
-              const literal = el.querySelector(".katex")
-                ? el.title
-                : el.querySelector("math")?.outerHTML;
-              if (literal) {
-                el.textContent = "[Wide equation source: " + literal + "]";
-                el.style.zoom = "1";
-                el.style.whiteSpace = "pre-wrap";
-                el.style.overflowWrap = "anywhere";
-              }
+        const pages = paginate(
+          paper,
+          (note) => notes.add(note),
+          format.minEquationSize ?? 9,
+        );
+        onPages?.(pages);
+      } else
+        for (const el of paper.querySelectorAll<HTMLElement>(".formula")) {
+          el.style.zoom = "1";
+          el.classList.remove("wrap-math");
+          const width = el.parentElement!.clientWidth;
+          if (!width || el.scrollWidth <= width + 1) continue;
+          const size = parseFloat(el.style.fontSize);
+          const floor = Math.min(1, (format.minEquationSize ?? 9) / size);
+          const ratio = (width - 2) / el.scrollWidth;
+          el.style.zoom = String(Math.max(floor, ratio));
+          if (ratio < floor) {
+            el.classList.add("wrap-math");
+            if (el.scrollWidth * floor > width + 2) {
+              notes.add(
+                "An equation exceeds the available width. Use landscape or smaller margins.",
+              );
             }
           }
         }
-      }
-      if (paginated) {
-        onPages?.(paginate(paper));
-        if (paper.querySelector("[data-scaled]"))
-          notes.add(
-            "A tall item required scaling to fit a page. Check readability before printing.",
-          );
-      }
       onNotes?.([...notes]);
     }
     layout();
@@ -274,11 +265,15 @@ export function Preview({
       </div>
     );
   }
-  function blocks(items: Block[], category: Category): React.ReactNode {
+  function blocks(
+    items: Block[],
+    category: Category,
+    preserveCards = true,
+  ): React.ReactNode {
     let next = 0;
     return items.map((b, i) => {
       if (i < next) return null;
-      if (paginated && b.pdfCard) {
+      if (paginated && preserveCards && b.pdfCard) {
         const card = b.pdfCard;
         next = i + card.count;
         const zoom = Math.min(
@@ -289,6 +284,9 @@ export function Preview({
           <div key={i} className="chat-card">
             <div style={{ zoom, width: card.width }}>
               {cardPart(card.root, 0)}
+            </div>
+            <div hidden data-card-alternate="">
+              {blocks(items.slice(i, next), category, false)}
             </div>
           </div>
         );

@@ -15,7 +15,7 @@ Keep the ChatGPT tab open until the preview appears. Export does not start until
 Hover over a rendered equation and click an icon, then paste with Ctrl+V.
 
 - **W** copies bare MathML for Word.
-- **G** copies an editable Google Docs equation. Use normal paste in Chrome. This uses an undocumented clipboard format and needs no OAuth. Fractions, roots, powers, subscripts, sums, integrals and simple chemical reactions are supported. Styling and spacing can vary. Matrices, cases, aligned arrays, isotope prescripts and labelled reaction arrows may require the PNG or source button. An unsupported copy leaves the previous clipboard intact.
+- **G** prepares a native Google Docs equation without OAuth. Press Ctrl+V in the document and check the notation. This experimental clipboard format is undocumented. If conversion stops, the previous clipboard contents remain in place, so do not paste. Use the image button for a visual copy. The [compatibility matrix](DOCS-EQUATIONS.md) distinguishes local encoding from live verification.
 - **Image** copies a high-resolution transparent PNG.
 - **Code** copies the original LaTeX when available.
 
@@ -27,7 +27,7 @@ Choose Standard, Math-focused, Traditional, Compact or Large print. Each option 
 
 **Page layout** controls A4, Letter or Legal paper, orientation, margins in millimeters and Word's Web Layout preference. **Manage preset** exports or imports the active preset as JSON. Import replaces just that preset, including its page options. Reset restores the selected preset. The JSON excludes the chat, account information, folder and prompt preferences.
 
-Under **Equations & diagrams**, set the automatic equation size floor (9 pt by default). Long formulas can wrap at operators. If an expression cannot fit, check the warning and try landscape or smaller margins. For unsupported Word equations, choose a high-resolution image or literal source. If the image cannot be rendered safely the exporter includes the source.
+Under **Equations & diagrams**, set the automatic equation size floor (9 pt by default). Long formulas can wrap at operators. If an expression cannot fit, check the warning and try landscape or smaller margins. Word and Google Drive imports default to a high-resolution inline image when the converter detects a risk of losing notation. The export warning identifies each replacement by equation number. Images preserve appearance but cannot be edited as equations. If rendering fails, the complete source appears instead. Choose **Show original source** to skip automatic image fallback. Google Docs source mode always writes source. A successful import cannot guarantee identical rendering in another application.
 
 **Print optimized** improves contrast for light SVG labels and axes on white paper. **Original colors and background** restores the sampled solid background. **Grayscale** converts vector colors to shades of gray. Check diagrams that use overlapping objects or color to convey meaning. These settings apply to SVG diagrams.
 

@@ -63,6 +63,10 @@ function importWord(request) {
     )
     .join("\n");
   assert.match(text, /Equation sources/);
+  assert.match(text, /embedded as (an image|images) to preserve notation/);
+  assert.ok(
+    Object.keys(parts).filter((key) => key.endsWith(".png")).length > 1,
+  );
   assert.match(text, /\\ce\{2H2 \+ O2 -> 2H2O\}/);
   return { metadata, text };
 }
@@ -244,6 +248,10 @@ try {
   assert.match(
     await page.locator("footer").innerText(),
     /0 equation object\(s\) for 9/,
+  );
+  assert.match(
+    await page.locator("footer").innerText(),
+    /Embedded as a high-resolution image/,
   );
   assert.match(created[0].text, /Derive the integral/);
   await page.getByLabel("Equation handling").selectOption("source");

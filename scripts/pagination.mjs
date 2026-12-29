@@ -4,9 +4,21 @@ import { chromium } from "playwright";
 import { PDFDocument } from "pdf-lib";
 import assert from "node:assert/strict";
 import { transform } from "esbuild";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
+import katex from "katex";
+import { inflateSync } from "node:zlib";
 
 const css = readFileSync("src/preview.css", "utf8");
+const mathCss = readFileSync(
+  "node_modules/katex/dist/katex.min.css",
+  "utf8",
+).replace(
+  /url\(fonts\/([\w.-]+\.woff2)\)/g,
+  (_, file) =>
+    "url(data:font/woff2;base64," +
+    readFileSync("node_modules/katex/dist/fonts/" + file).toString("base64") +
+    ")",
+);
 const { code } = await transform(readFileSync("src/pagination.ts", "utf8"), {
   loader: "ts",
   format: "iife",
@@ -42,6 +54,106 @@ const image = (height) =>
   '"></div><p class="caption">Plot of the response</p>';
 const spacer = '<p style="height:910px">Opening section</p>';
 const repeated = paragraph.repeat(17);
+const display = (tex) =>
+  '<div class="equation"><span class="formula" style="font-size:12pt">' +
+  katex.renderToString(tex, { displayMode: true }) +
+  "</span></div>";
+const matrix = (nr, nc) =>
+  display(
+    "\\begin{bmatrix}" +
+      Array.from({ length: nr }, (_, r) =>
+        Array.from({ length: nc }, (_, c) => r * nc + c + 1).join("&"),
+      ).join("\\\\") +
+      "\\end{bmatrix}",
+  );
+const dense = sequence(
+  21,
+  (i) =>
+    "<h3>Experiment " +
+    (i + 1) +
+    "</h3>" +
+    paragraph +
+    display("\\int_0^1 \\frac{x^2}{\\sqrt{1+x^2}}\\,dx") +
+    paragraph,
+);
+const oversized = [
+  [
+    "wide matrix",
+    "<h2>Column order</h2>" + matrix(4, 42) + paragraph,
+    { pages: 1, fallback: true },
+  ],
+  ["tall matrix", paragraph + matrix(300, 3) + paragraph, { fallback: true }],
+  [
+    "operator wrapping",
+    display("x_1+" + "x_n+".repeat(122) + "y") + paragraph,
+    { wrapped: true, pages: 1 },
+  ],
+  [
+    "large SVG",
+    image(5000),
+    {
+      pages: 1,
+      notice: true,
+      vector: true,
+      together: [".illustration", ".caption"],
+    },
+  ],
+  [
+    "long framed code",
+    '<pre data-language="JavaScript">' +
+      sequence(165, (i) => "const measurement" + i + " = " + i + ";\n") +
+      "</pre>",
+    { noScale: true },
+  ],
+  ["dense notebook", dense, { formulas: 21, zoom: 0.31, noScale: true }],
+  [
+    "wide table",
+    "<table><tbody>" +
+      sequence(
+        8,
+        (r) =>
+          "<tr>" +
+          sequence(20, (c) => "<td><p>Sample " + r + "." + c + "</p></td>") +
+          "</tr>",
+      ) +
+      "</tbody></table>",
+    { noScale: true, notice: true },
+  ],
+  [
+    "parallel long cells",
+    table(
+      "<tr><td><p>" +
+        words.repeat(132) +
+        "</p></td><td><p>" +
+        words.repeat(167) +
+        "</p></td></tr>",
+    ),
+    { columns: true, noScale: true, header: true },
+  ],
+  [
+    "large rowspan",
+    table(
+      '<tr><td rowspan="85">Calibration</td><td>0</td></tr>' +
+        sequence(84, (i) => "<tr><td>" + (i + 1) + "</td></tr>"),
+    ),
+    { header: true, noScale: true, notice: true },
+  ],
+  [
+    "oversized frame",
+    '<div class="chat-card"><div style="width:1800px;height:2100px;zoom:.35">' +
+      repeated +
+      "</div><div hidden data-card-alternate>" +
+      repeated +
+      "</div></div>",
+    { noScale: true, notice: true },
+  ],
+  [
+    "independent scale",
+    '<h2>Local scaling</h2><div class="equation" style="height:1240px">Matrix</div>' +
+      paragraph,
+    { pages: 2, scale: true },
+  ],
+];
 const cases = [
   ["one paragraph", paragraph, { pages: 1 }],
   [
@@ -148,7 +260,9 @@ const cases = [
     "<ol><li><h3>Method</h3><p>" + words.repeat(120) + "</p></li></ol>",
     { noScale: true },
   ],
+  ...oversized,
 ];
+mkdirSync("artifacts", { recursive: true });
 const browser = await chromium.launch({
   channel: "chromium",
   headless: true,
@@ -170,6 +284,7 @@ try {
     const [width, height] = landscape ? [h, w] : [w, h];
     await page.setContent(
       '<!doctype html><meta charset="utf-8"><style>' +
+        (content.includes("katex-html") ? mathCss : "") +
         css +
         "@page{size:" +
         size +
@@ -189,19 +304,38 @@ try {
     );
     await page.addScriptTag({ content: code });
     const result = await page.evaluate(
-      async ({ margin, zoom, together }) => {
+      async ({ margin, zoom, together, fallback, columns }) => {
         const paper = document.querySelector(".paper");
         await Promise.all(
           Array.from(paper.querySelectorAll("img"), (img) => img.decode()),
         );
         await document.fonts.ready;
-        const text = () => {
+        const text = (before = false) => {
           const clone = paper.cloneNode(true);
           clone.querySelectorAll("thead").forEach((el) => el.remove());
+          clone
+            .querySelectorAll("[data-card-alternate]")
+            .forEach((el) => el.remove());
+          if (columns)
+            return [1, 2]
+              .map((i) =>
+                Array.from(
+                  clone.querySelectorAll("td:nth-child(" + i + ")"),
+                  (td) => td.textContent,
+                ).join(""),
+              )
+              .join("|");
+          if (before && fallback)
+            for (const formula of clone.querySelectorAll(".formula"))
+              formula.textContent =
+                "[Equation source: " +
+                formula.querySelector("annotation").textContent +
+                "]";
           return clone.textContent;
         };
-        const initial = text();
-        const count = engine.paginate(paper);
+        const initial = text(true);
+        const notes = [];
+        const count = engine.paginate(paper, (n) => notes.push(n));
         const sheets = Array.from(paper.children);
         const issues = [];
         for (const [i, sheet] of sheets.entries()) {
@@ -210,6 +344,26 @@ try {
           const rect = body.getBoundingClientRect();
           const pad = ((margin * 96) / 25.4) * zoom;
           if (!body.childElementCount) issues.push("empty sheet " + i);
+          if (!body.textContent.trim() && !body.querySelector("img"))
+            issues.push("blank sheet " + i);
+          if (
+            body.style.zoom ||
+            body.querySelector('section[style*="zoom"],h2[style*="zoom"]')
+          )
+            issues.push("unrelated content resized");
+          if (
+            body.querySelector(".formula") &&
+            Array.from(body.querySelectorAll(".formula")).some(
+              (el) => Number(el.style.zoom || 1) < 0.75,
+            )
+          )
+            issues.push("small formula");
+          if (
+            Array.from(body.querySelectorAll("[data-scaled]")).some(
+              (el) => Number(el.dataset.scaled) < 0.62,
+            )
+          )
+            issues.push("scaled below readability floor");
           if (
             Math.abs(rect.left - box.left - pad) > 1 ||
             Math.abs(rect.top - box.top - pad) > 1 ||
@@ -220,6 +374,7 @@ try {
             issues.push("horizontal overflow " + i);
         }
         if (text() !== initial) issues.push("text changed");
+        if (paper.dataset.layoutError) issues.push(paper.dataset.layoutError);
         if (
           together &&
           new Set(
@@ -242,6 +397,9 @@ try {
         return {
           count,
           issues,
+          notes,
+          wrapped: !!paper.querySelector(".wrap-math"),
+          fallback: !!paper.querySelector(".equation-source"),
           headers: paper.querySelectorAll("thead").length,
           tableCount: paper.querySelectorAll("table").length,
           even: Array.from(paper.querySelectorAll("tbody")).every(
@@ -255,7 +413,7 @@ try {
           ]),
         };
       },
-      { margin, zoom, together: options.together },
+      { margin, zoom, ...options },
     );
     assert.deepEqual(result.issues, [], name + ": " + result.issues);
     if (options.pages) assert.equal(result.count, options.pages, name);
@@ -264,6 +422,14 @@ try {
     if (options.pairs) assert.ok(result.even, name);
     if (options.scale) assert.ok(result.scaled, name);
     if (options.noScale) assert.ok(!result.scaled, name);
+    if (options.wrapped) assert.ok(result.wrapped && !result.fallback, name);
+    if (options.fallback)
+      assert.ok(
+        result.fallback &&
+          result.notes.some((s) => s.includes("complete source")),
+        name,
+      );
+    if (options.notice) assert.ok(result.notes.length, name);
     if (options.formulas) assert.equal(result.formulas, options.formulas, name);
     if (options.list) {
       let next = 12;
@@ -273,15 +439,40 @@ try {
       }
       assert.equal(next, 96);
     }
-    const pdf = await PDFDocument.load(
-      await page.pdf({ preferCSSPageSize: true, printBackground: true }),
-    );
+    const bytes = await page.pdf({
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+    const pdf = await PDFDocument.load(bytes);
+    if (oversized.some(([label]) => label === name))
+      writeFileSync(
+        "artifacts/layout-" + name.replaceAll(" ", "-") + ".pdf",
+        bytes,
+      );
     assert.equal(
       pdf.getPageCount(),
       result.count,
       name + " preview and print counts differ",
     );
     for (const sheet of pdf.getPages()) {
+      const stream = sheet.node.Contents();
+      const instructions = inflateSync(stream.getContents()).toString("latin1");
+      assert.match(
+        instructions,
+        /\b(?:Tj|TJ|Do|S)\b/,
+        name + " contains a blank printed page",
+      );
+      if (options.vector) {
+        assert.match(
+          instructions,
+          /\b200 90 l\b/,
+          name + " lost vector geometry",
+        );
+        assert.ok(
+          !bytes.toString("latin1").includes("/Subtype /Image"),
+          name + " rasterized",
+        );
+      }
       assert.ok(
         Math.abs(sheet.getWidth() - (width * 72) / 25.4) < 2,
         name + " PDF width",
@@ -293,6 +484,24 @@ try {
     }
     pages += result.count;
   }
+  // A remaining unbreakable object should stop the editor's print action
+  // with a concrete page number, never force an unreadable page scale.
+  const blocked = await page.evaluate(() => {
+    const paper = document.querySelector(".paper");
+    paper.className = "paper";
+    paper.innerHTML =
+      '<section><h2>Heading</h2><div style="height:4000px">Unbreakable</div></section>';
+    const notes = [];
+    engine.paginate(paper, (n) => notes.push(n));
+    return {
+      error: paper.dataset.layoutError,
+      notes,
+      scaled: !!paper.querySelector('.page-body[style*="zoom"]'),
+    };
+  });
+  assert.match(blocked.error, /page \d+ cannot fit/);
+  assert.ok(blocked.notes.includes(blocked.error));
+  assert.equal(blocked.scaled, false);
   console.log(
     cases.length +
       " browser pagination cases passed, " +

@@ -118,7 +118,13 @@
   z-index: 2147483646;
   padding: 4px;
 }
-.copy [role="alert"] {
+.copy :is([role="alert"], [role="status"]) {
+  width: min(230px, 85vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.4 "Segoe UI",
+    sans-serif;
   position: absolute;
   top: 100%;
   right: 0;
@@ -126,6 +132,14 @@
   color: white;
   padding: 6px;
   border-radius: 6px;
+}
+.copy[data-message-above="true"] :is([role="alert"], [role="status"]) {
+  top: auto;
+  bottom: 100%;
+}
+.copy[data-message-left="true"] :is([role="alert"], [role="status"]) {
+  right: auto;
+  left: 0;
 }
 .copy button {
   width: 30px;

@@ -3,7 +3,7 @@ import "katex/contrib/mhchem";
 import type { MathNode, Typography } from "../model";
 import { escapeXml as x } from "./xml";
 
-function mathTree(node: MathNode) {
+export function mathTree(node: MathNode) {
   let xml = node.mathml;
   if (!xml && node.tex) {
     let blocked = false;
@@ -219,7 +219,7 @@ function fence(begin: string, end: string, body: string) {
 export function toOmml(
   node: MathNode,
   style: Typography,
-  warn: (message: string) => void = () => {},
+  warn: (message: string, changesNotation: boolean) => void = () => {},
   maxEm = Infinity,
 ) {
   const notices = new Set<string>();
@@ -631,11 +631,12 @@ export function toOmml(
   if (root.querySelector("[linebreak=newline]"))
     notice("Word may reposition explicit equation line breaks.");
   const lines = node.display ? wrap(root, maxEm, style.size) : undefined;
-  if (lines) notice("Word wrapped a long equation at top-level operators.");
+  if (lines)
+    warn("Word wrapped a long equation at top-level operators.", false);
   const result = lines
     ? tag("eqArr", lines.map((line) => arg(sequence(line))).join(""))
     : convert(root);
   if (!result) throw Error("Empty equation");
-  notices.forEach(warn);
+  notices.forEach((message) => warn(message, true));
   return tag("oMath", result);
 }

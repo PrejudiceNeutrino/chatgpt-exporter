@@ -362,7 +362,7 @@ export function Settings({
         </p>
         {destination !== "PDF" && (
           <label>
-            Unsupported Word equations
+            Equations at risk of formatting loss
             <select
               value={format.equationFallback ?? "image"}
               onChange={(e) =>

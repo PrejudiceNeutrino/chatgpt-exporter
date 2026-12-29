@@ -299,6 +299,10 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
             }),
           ),
         );
+        const issue = document.querySelector<HTMLElement>(
+          ".paper[data-layout-error]",
+        )?.dataset.layoutError;
+        if (issue) throw Error(issue);
         window.print();
         done("Print dialog requested. Choose Save as PDF.");
       }

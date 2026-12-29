@@ -17,10 +17,26 @@ export async function equationPng(
     "font:42px serif;display:inline-block;white-space:nowrap;padding:28px;color:black";
   if (!useTypesetSource(node)) {
     const math = nativeMath(node);
+    // Reject browser MathML features whose presentation we cannot recover.
+    // A partial drawing is worse than preserving the original source.
+    const raw =
+      node.mathml &&
+      new DOMParser().parseFromString(node.mathml, "application/xml");
+    const unsupportedVariant =
+      raw &&
+      Array.from(raw.querySelectorAll("[mathvariant]")).some(
+        (el) =>
+          !["normal", "italic", "bold", "bold-italic"].includes(
+            el.getAttribute("mathvariant")!,
+          ),
+      );
+    const unsafeLayout =
+      "mfenced,malignmark,maligngroup,[linebreak],[mathsize],[scriptsizemultiplier],[scriptminsize],[frame]";
     if (
       !math ||
-      (variant === "export" &&
-        !math.querySelector("mtable[columnlines],mtable[rowlines]")) ||
+      unsupportedVariant ||
+      math.matches(unsafeLayout) ||
+      math.querySelector(unsafeLayout) ||
       math.querySelector("merror,menclose,mlabeledtr,[columnspan],[rowspan]")
     )
       throw Error("No supported image rendering");
@@ -94,8 +110,7 @@ export async function equationPng(
 export type CopyKind = "word" | "docs" | "image" | "latex";
 export function copyEquation(node: MathNode, kind: CopyKind) {
   if (kind === "latex") return navigator.clipboard.writeText(node.tex);
-  if (kind === "docs")
-    return copyDocs(node.mathml ?? "", node.tex || node.mathml || "");
+  if (kind === "docs") return copyDocs(node.mathml ?? "");
   if (kind === "word") {
     if (!node.mathml) throw Error("Missing MathML");
     const xml = new DOMParser().parseFromString(node.mathml, "application/xml");

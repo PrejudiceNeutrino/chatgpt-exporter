@@ -187,7 +187,10 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
     : target.getBoundingClientRect();
   const tools = {
     word: ["Copy for Word (editable MathML)", <FileIcon letter="W" />],
-    docs: ["Copy for Google Docs (editable equation)", <FileIcon letter="G" />],
+    docs: [
+      "Copy for Google Docs (experimental native equation)",
+      <FileIcon letter="G" />,
+    ],
     image: ["Copy high-resolution transparent PNG", <ImageIcon />],
     latex: ["Copy LaTeX source", <CodeXml />],
   } as const;
@@ -199,6 +202,8 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
   return (
     <div
       className="ui copy"
+      data-message-above={rect.top > innerHeight - 145}
+      data-message-left={rect.right < 240}
       style={{
         left: Math.max(2, Math.min(innerWidth - 138, rect.right + 1)),
         top: Math.max(
@@ -226,11 +231,29 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
               if (!e.isTrusted) return;
               say("");
               try {
-                await copyEquation(node, kind);
+                // Validate the original tree for native Docs. The general
+                // sanitizer removes attributes before other export paths.
+                const original =
+                  kind === "docs"
+                    ? target.localName === "math"
+                      ? target
+                      : target.querySelector("math")
+                    : null;
+                await copyEquation(
+                  original
+                    ? {
+                        ...node,
+                        mathml: new XMLSerializer().serializeToString(original),
+                      }
+                    : node,
+                  kind,
+                );
                 say(kind);
               } catch (err) {
                 say(
-                  err instanceof UnsupportedEquation ? "unsupported" : "failed",
+                  err instanceof UnsupportedEquation
+                    ? "unsupported: " + err.message
+                    : "failed",
                 );
               }
             }}
@@ -239,8 +262,15 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
           </button>
         );
       })}
-      {feedback === "unsupported" && (
-        <span role="alert">Unsupported in Docs. Choose PNG or LaTeX.</span>
+      {feedback.startsWith("unsupported:") && (
+        <span role="alert">
+          Docs copy stopped. {feedback.slice(13)}. Clipboard unchanged.
+        </span>
+      )}
+      {feedback === "docs" && (
+        <span role="status">
+          Copied for Docs. Check notation after pasting.
+        </span>
       )}
       {feedback === "failed" && (
         <span role="alert">Copy failed. Try another format.</span>

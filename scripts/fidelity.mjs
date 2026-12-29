@@ -39,6 +39,7 @@ try {
  <div style="background:#303030;border-radius:22px;overflow:hidden;font:15px Arial">
  <div style="background:#303030;padding:10px 22px;font-weight:600">Plain text</div>
  <div style="padding:0 22px 14px"><code>application/x-vnd.google-docs-document-slice-clip+wrapped</code></div></div>
+ <p>Inline colour <math><mi mathcolor="red">z</mi></math> retained.</p>
  <figure><svg class="curve" width="300" height="100" viewBox="0 0 300 100"><defs><marker id="tip" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0,0 4,2 0,4" fill="#148dcc"/></marker></defs><path d="M10 90 Q100 5 280 18"/><text x="120" y="70">Signal</text></svg><figcaption>Figure 1. Signal</figcaption></figure>
  </article><article data-turn="assistant"><h2>Measurement series</h2>
  <table><caption>Table 1. Readings</caption><thead><tr><th>Trial number</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
@@ -178,7 +179,38 @@ try {
     await editor.locator("footer").innerText(),
   );
   const images = Object.keys(files).filter((n) => n.endsWith(".png"));
-  assert.equal(images.length, 3);
+  assert.equal(images.length, 4);
+  const coloredParagraph = xml
+    .split("</w:p>")
+    .find((p) => p.includes("Inline colour"));
+  assert.ok(
+    coloredParagraph?.includes("<wp:inline>") &&
+      coloredParagraph.includes("retained."),
+  );
+  const hasRed = await editor.evaluate(
+    async (src) => {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      return pixels.some(
+        (v, i) =>
+          i % 4 === 0 && v > 175 && pixels[i + 1] < 120 && pixels[i + 2] < 120,
+      );
+    },
+    "data:image/png;base64," + Buffer.from(files[images[2]]).toString("base64"),
+  );
+  assert.ok(hasRed, "The inline variable lost its color");
+  assert.match(xml, /embedded as images to preserve notation/);
+  assert.match(
+    await editor.locator("footer").innerText(),
+    /Embedded as a high-resolution image/,
+  );
   writeFileSync("artifacts/native-partition.png", files[images[1]]);
   writeFileSync("artifacts/partition.png", files[images[0]]);
   assert.match(
