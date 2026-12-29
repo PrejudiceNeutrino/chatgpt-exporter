@@ -210,7 +210,13 @@ function App() {
       if (!e.composedPath().includes(host)) toggle(false);
     };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") toggle(false);
+      if (e.key !== "Escape") return;
+      if (
+        CSS.supports("selector(select:open)") &&
+        hostRoot.querySelector("select:open")
+      )
+        return;
+      toggle(false);
     };
     const action = (m: { type: string }) => {
       if (m.type === "settings") toggle((s) => !s);

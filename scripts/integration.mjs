@@ -157,6 +157,21 @@ try {
   assert.equal(await evaluate("globalThis.copyText"), catalase);
   await click(".gear");
   await page.screenshot({ path: "artifacts/settings.png" });
+  await click(".settings select");
+  assert.equal(
+    await query(function () {
+      return !!this.querySelector(".settings select:open");
+    }),
+    true,
+  );
+  await page.screenshot({ path: "artifacts/dropdown.png" });
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await query(function () {
+      return !!this.querySelector(".settings select:not(:open)");
+    }),
+    true,
+  );
   await click(".settings details:last-child summary");
   const panelPosition = () =>
     query(function () {

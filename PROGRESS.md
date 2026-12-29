@@ -15,3 +15,4 @@
 
 0.1.4 pairs prompt and response excerpts, targets the clicked answer and aligns its icons to the answer edge. All 47 tests, both synthetic Chromium suites and ZIP verification passed. Checked single-answer Word XML and prompt inclusion. Live ChatGPT layout and Google OAuth remain unverified.
 0.1.5 moves response exports outside clipped native controls. Chromium checked alignment and clickability of all three buttons with a 150px overflow-hidden wrapper. All 47 tests and both synthetic browser suites passed. Live ChatGPT layout still needs confirmation.
+0.1.6 standardizes native single-select dropdowns and checkboxes under .ui in src/ui.css. Use labeled select elements and the shared Check component for future controls. Chrome builds without base-select support use the system option popup. All 47 tests and both synthetic browser suites passed, including Escape dismissal in the closed settings shadow root.

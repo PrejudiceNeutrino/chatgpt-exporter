@@ -83,16 +83,148 @@
   border-radius: 7px;
   padding: 6px 9px;
 }
+/* Shared control defaults for the settings shadow root and export editor. */
 .ui select {
   cursor: pointer;
+  border-radius: 9px;
+  padding-inline: 11px;
+  transition:
+    border-color 140ms,
+    background-color 140ms;
+}
+.ui select:hover:enabled {
+  border-color: #737782;
+  background-color: #27272b;
+}
+@supports (appearance: base-select) {
+  .ui select:not([multiple]),
+  .ui select::picker(select) {
+    appearance: base-select;
+  }
+  .ui select:not([multiple]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ui select::picker-icon {
+    content: "";
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border: solid #c6c9d1;
+    border-width: 0 1.7px 1.7px 0;
+    margin: -3px 3px 0 0;
+    transform: rotate(45deg);
+  }
+  .ui select:open {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px #70b2ff20;
+  }
+  .ui select:open::picker-icon {
+    transform: rotate(225deg);
+    margin-top: 3px;
+    border-color: var(--blue);
+  }
+  .ui select::picker(select) {
+    background: #303034;
+    color: #eeeef2;
+    border: 1px solid #55565e;
+    border-radius: 12px;
+    padding: 5px;
+    margin-block: 5px;
+    box-shadow:
+      0 10px 30px #0006,
+      0 2px 6px #0003;
+    max-height: min(310px, 45vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #676770 transparent;
+  }
+  .ui select option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    min-height: 35px;
+    font:
+      14px/1.4 "Segoe UI",
+      sans-serif;
+    border-radius: 7px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .ui option::checkmark {
+    display: none;
+  }
+  .ui option:checked {
+    background: #394c64;
+    color: #c6e2ff;
+    font-weight: 600;
+  }
+  .ui option:checked::after {
+    content: "";
+    margin-left: auto;
+    flex: none;
+    width: 10px;
+    height: 5px;
+    border: solid var(--blue);
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+  .ui option:hover:enabled {
+    background-color: #494951;
+  }
+  .ui option:focus-visible {
+    outline-offset: -2px;
+  }
 }
 .ui input[type="checkbox"] {
-  width: 17px;
-  height: 17px;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #848691;
+  background: #212125;
   margin: 0;
-  accent-color: var(--blue);
   cursor: pointer;
   flex: none;
+  transition:
+    background-color 140ms,
+    border-color 140ms;
+}
+.ui label:hover input[type="checkbox"]:enabled {
+  border-color: #a5cfff;
+}
+.ui input[type="checkbox"]:checked {
+  background: #86bcff;
+  border-color: #86bcff;
+}
+.ui input[type="checkbox"]:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border: solid #112945;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.ui :is(select, option, input[type="checkbox"]):disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .ui input[type="checkbox"] {
+    appearance: auto;
+  }
+  .ui input[type="checkbox"]:checked::after {
+    content: none;
+  }
 }
 .ui label.check {
   display: flex;
