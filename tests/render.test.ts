@@ -45,6 +45,12 @@ async function unzip(blob: Blob, name?: string) {
 }
 
 describe("Native Word math", () => {
+  it("preserves refused commands as source rather than a partial error label", async () => {
+    const tex = String.raw`\href{https://example.org}{z}`;
+    const result = await renderDocx(input([equation(tex)]), format);
+    expect(result.warnings).toHaveLength(1);
+    expect((await unzip(result.value))()).toContain(tex);
+  });
   it("respects equation alignment and refuses to drop augmented matrix partitions", async () => {
     const right = defaultFormat();
     right.styles.displayMath.align = "right";
@@ -170,7 +176,8 @@ it("creates a well-formed Word package for the shared science corpus", async () 
   const data = extractDocument(root);
   const output = await renderDocx(data, { ...format, webLayout: true });
   const file = await unzip(output.value, "word-fixture");
-  // jsdom cannot decode the illustration. A real browser must supply SVG+PNG.
+  // jsdom cannot decode the illustration. The SVG source survives either way.
+  expect(file("customXml/item1.xml")).toContain("&lt;svg");
   expect(output.warnings.filter((w) => !w.includes("illustration"))).toEqual(
     [],
   );

@@ -6,14 +6,19 @@ import { escapeXml as x } from "./xml";
 function mathTree(node: MathNode) {
   let xml = node.mathml;
   if (!xml && node.tex) {
+    let blocked = false;
     const result = katex.renderToString(node.tex, {
       displayMode: node.display,
       output: "mathml",
       throwOnError: true,
-      trust: false,
+      trust: () => {
+        blocked = true;
+        return false;
+      },
       maxExpand: 1000,
       maxSize: 100,
     });
+    if (blocked) throw Error("Unsafe equation command");
     xml = result.slice(result.indexOf("<math"), result.indexOf("</math>") + 7);
   }
   if (!xml || /<!DOCTYPE/i.test(xml)) throw Error("Missing equation");

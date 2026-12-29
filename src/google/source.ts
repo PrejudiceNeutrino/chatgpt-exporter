@@ -1,3 +1,4 @@
+import { entry, section, sourceOf } from "../equations";
 import type {
   Block,
   Category,
@@ -105,11 +106,7 @@ function paragraphs(
 }
 
 function mathSource(math: MathNode) {
-  const value = math.tex
-    ? math.display
-      ? "\\[" + math.tex + "\\]"
-      : "\\(" + math.tex + "\\)"
-    : math.mathml;
+  const value = sourceOf(math);
   if (!value || clean(value) !== value.replace(/\r\n?/g, "\n"))
     throw new Error(
       "An equation has missing or unsupported source. Inspect the selection before exporting.",
@@ -135,29 +132,6 @@ export function describe(doc: ExportDocument) {
   return { lines, sources, media };
 }
 export type Description = ReturnType<typeof describe>;
-
-const section = "Equation sources";
-export function appendix(sources: string[]): Block[] {
-  return [
-    { type: "heading", level: 2, children: [literal(section)] },
-    {
-      type: "caption",
-      children: [
-        literal(
-          "Check the converted notation against these originals in document order.",
-        ),
-      ],
-    },
-    ...sources.map((source, i): Block => ({
-      type: "code",
-      text: entry(i, source),
-    })),
-  ];
-}
-
-function entry(index: number, source: string) {
-  return "[" + (index + 1) + "] " + source;
-}
 
 export function checkConversion(
   description: Description,

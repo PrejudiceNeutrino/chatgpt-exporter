@@ -73,7 +73,13 @@ export async function table(
   const borders = ["top", "left", "bottom", "right", "insideH", "insideV"]
     .map((edge) => `<w:${edge} w:val="single" w:sz="4" w:color="B7C8CF"/>`)
     .join("");
-  let out = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${size}"/>`.repeat(columns)}</w:tblGrid>`;
+  const padding = ["top", "left", "bottom", "right"]
+    .map(
+      (side) =>
+        `<w:${side} w:w="${side === "top" || side === "bottom" ? 60 : 110}" w:type="dxa"/>`,
+    )
+    .join("");
+  let out = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders><w:tblCellMar>${padding}</w:tblCellMar></w:tblPr><w:tblGrid>${`<w:gridCol w:w="${size}"/>`.repeat(columns)}</w:tblGrid>`;
   let heading = true;
   for (const row of normalized) {
     heading &&= row.cells.every((c) => c.cell.header);

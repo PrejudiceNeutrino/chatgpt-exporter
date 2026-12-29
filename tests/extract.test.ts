@@ -127,7 +127,7 @@ describe("ChatGPT extraction", () => {
     const html = katex.renderToString(tex, { displayMode: true });
     document.body.innerHTML = html;
     expect(
-      readMath(document.querySelector(".katex-html .base")!),
+      readMath(document.querySelector(".katex-html :is(.base,.katex-base)")!),
     ).toMatchObject({ display: true, tex });
     expect(extract(html).blocks).toMatchObject([
       { type: "math", display: true, tex },
@@ -261,7 +261,10 @@ describe("ChatGPT extraction", () => {
     const range = document.createRange();
     const selection = window.getSelection()!;
     range.setStart(document.querySelector("b")!.firstChild!, 2);
-    range.setEnd(document.querySelector(".katex-html .base")!, 1);
+    range.setEnd(
+      document.querySelector(".katex-html :is(.base,.katex-base)")!,
+      1,
+    );
     selection.removeAllRanges();
     selection.addRange(range);
     expect(extractSelection(selection)).toMatchObject({

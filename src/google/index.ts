@@ -7,7 +7,8 @@ import type {
 } from "../model";
 import { renderDocx } from "../render";
 import { authorize, createDoc, json } from "./api";
-import { appendix, describe, checkConversion, sourcePlan } from "./source";
+import { describe, checkConversion, sourcePlan } from "./source";
+import { appendix } from "../equations";
 export { createFolder, listFolders } from "./api";
 
 interface Element {

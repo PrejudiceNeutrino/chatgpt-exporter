@@ -8,6 +8,7 @@ import type {
   Report,
 } from "../model";
 import { toOmml } from "./math";
+import { sanitizeSvg } from "../extract/markup";
 import { picture } from "./media";
 import { table } from "./table";
 import {
@@ -86,6 +87,7 @@ export async function renderDocx(
   );
   rels.push(relation("sources", "customXml", "../customXml/item1.xml"));
   let graphics = 0;
+  const diagrams: string[] = [];
   const embed = (ext: string, bytes: Uint8Array) => {
     const id = "media" + rels.length,
       name = "media/" + id + "." + ext;
@@ -98,6 +100,11 @@ export async function renderDocx(
   async function inline(item: Inline, ctx: Context, standalone = false) {
     if (item.type === "break") return "<w:r><w:br/></w:r>";
     if (item.type === "media") {
+      if (item.kind === "svg") {
+        const svg = sanitizeSvg(item.data);
+        if (svg)
+          diagrams.push(`<diagram index="${graphics + 1}">${x(svg)}</diagram>`);
+      }
       try {
         return await picture(
           item,
@@ -249,7 +256,7 @@ export async function renderDocx(
       width: page.width,
     });
   }
-  const source = `<export xmlns="urn:chatgpt-exporter:sources:v1" capturedAt="${x(doc.capturedAt)}"><title>${x(doc.title)}</title><url>${x(doc.url)}</url>${doc.turns.map((t) => `<turn id="${x(t.id)}" role="${x(t.role)}"/>`).join("")}${equations.join("")}</export>`;
+  const source = `<export xmlns="urn:chatgpt-exporter:sources:v1" capturedAt="${x(doc.capturedAt)}"><title>${x(doc.title)}</title><url>${x(doc.url)}</url>${doc.turns.map((t) => `<turn id="${x(t.id)}" role="${x(t.role)}"/>`).join("")}${equations.join("")}${diagrams.join("")}</export>`;
   const main = `<w:document xmlns:w="${wp}" xmlns:m="${office}/math" xmlns:r="${office}/relationships" xmlns:wp="${drawing}/wordprocessingDrawing" xmlns:a="${drawing}/main" xmlns:pic="${drawing}/picture"><w:body>${content}${page.xml}</w:body></w:document>`;
   const xml: Record<string, string> = {
     "[Content_Types].xml": contentTypes,
