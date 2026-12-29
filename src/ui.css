@@ -1,0 +1,194 @@
+:host {
+  all: initial;
+}
+.ui {
+  font:
+    14px/1.45 "Segoe UI",
+    Arial,
+    sans-serif;
+  letter-spacing: normal;
+  color: #efeff0;
+  color-scheme: dark;
+  text-align: left;
+  --bg: #29292b;
+  --edge: #49494e;
+  --muted: #b6b6bf;
+  --blue: #70b2ff;
+  --surface: #353538;
+}
+.ui * {
+  box-sizing: border-box;
+}
+.ui h1,
+.ui h2,
+.ui p {
+  margin: 0;
+}
+.ui svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.ui button,
+.ui summary,
+.ui .file {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 8px 10px;
+  transition: background 0.15s;
+}
+.ui button:hover,
+.ui summary:hover,
+.ui .file:hover,
+.ui button.active {
+  background: #ffffff12;
+  color: white;
+}
+.ui button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+.ui :focus-visible,
+.ui .file:focus-within {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.ui label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d8d8de;
+}
+.ui input:not([type="checkbox"]),
+.ui select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 37px;
+  font:
+    14px "Segoe UI",
+    sans-serif;
+  color: #fafafa;
+  background: #212123;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 6px 9px;
+}
+.ui select {
+  cursor: pointer;
+}
+.ui input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--blue);
+  cursor: pointer;
+  flex: none;
+}
+.ui label.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 400;
+}
+.ui fieldset,
+.ui details {
+  border: 1px solid #505761;
+  border-radius: 10px;
+  min-width: 0;
+  margin: 0;
+}
+.ui fieldset {
+  display: grid;
+  gap: 13px;
+  padding: 16px;
+}
+.ui legend {
+  padding: 0 6px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.ui fieldset p {
+  border-top: 1px solid #ffffff12;
+  padding-top: 10px;
+}
+.ui .stack,
+.ui .group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ui .group {
+  padding: 3px 14px 15px;
+}
+.ui summary,
+.ui .group button,
+.ui .file {
+  justify-content: flex-start;
+}
+.ui summary {
+  padding: 14px;
+  font-weight: 600;
+  list-style: none;
+  font-size: 15px;
+}
+.ui summary svg:last-child {
+  margin-left: auto;
+}
+.ui details[open] summary svg:last-child {
+  transform: rotate(90deg);
+}
+.ui summary::-webkit-details-marker {
+  display: none;
+}
+.ui summary svg,
+.ui .group svg {
+  color: var(--muted);
+}
+.ui .file {
+  position: relative;
+}
+.ui .file input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.ui .grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ui p {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ui .notice {
+  color: #f3cc88;
+  background: #edab4112;
+  border-radius: 9px;
+  padding: 12px;
+}
+.ui .failure {
+  color: #ffb3ad;
+}
+.ui .row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ui .row > :last-child {
+  margin-left: auto;
+}

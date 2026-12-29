@@ -1,0 +1,513 @@
+import { useEffect, useState, useMemo } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  FileText,
+  Download,
+  Printer,
+  FolderPlus,
+  RefreshCw,
+  ShieldCheck,
+  LoaderCircle,
+  CheckCircle2,
+} from "lucide-react";
+import { extractDocument } from "./extract";
+import sample from "../tests/fixtures/science.html?raw";
+import { type Snapshot, selectTurns, destinations } from "./presets";
+import { usePrefs, download } from "./prefs";
+import { Check, Settings, Preset } from "./settings";
+import { Preview } from "./preview";
+import { renderDocx } from "./render";
+import { exportGoogle, listFolders, createFolder } from "./google";
+import { appendix, equationSources } from "./equations";
+import type { Block } from "./model";
+import "./ui.css";
+import "./editor.css";
+
+function excerpt(blocks: Block[]): string {
+  return blocks
+    .map((b) => {
+      switch (b.type) {
+        case "code":
+          return b.text;
+        case "math":
+          return b.tex;
+        case "list":
+          return excerpt(b.items.flat());
+        case "quote":
+          return excerpt(b.blocks);
+        case "media":
+          return b.alt;
+        case "table":
+          return "Table";
+        case "rule":
+          return "";
+        default:
+          return b.children
+            .map((n) =>
+              n.type === "text" ? n.text : n.type === "math" ? n.tex : "",
+            )
+            .join("");
+      }
+    })
+    .join(" ")
+    .slice(0, 100);
+}
+async function receive(): Promise<Snapshot> {
+  if (location.hash === "#sample") {
+    const source = new DOMParser().parseFromString(sample, "text/html");
+    return {
+      doc: { ...extractDocument(source), url: "https://chatgpt.com/" },
+      destination: "Google Docs",
+    };
+  }
+  const [id, key] = location.hash.slice(1).split("/");
+  history.replaceState(null, "", location.pathname);
+  if (id && key) {
+    const snapshot = await chrome.tabs.sendMessage(+id, {
+      type: "snapshot",
+      key,
+    });
+    if (snapshot) return snapshot;
+  }
+  throw Error("No capture");
+}
+const configured = !!chrome.runtime.getManifest().oauth2?.client_id;
+function Editor({ snapshot }: { snapshot: Snapshot }) {
+  const { prefs, save, ready, error } = usePrefs();
+  const { doc, focus, selection } = snapshot;
+  const responses = useMemo(
+    () => doc.turns.filter((t) => t.role === "assistant"),
+    [doc],
+  );
+  const all = responses.map((t) => t.id);
+  const [ids, pick] = useState(focus ? [focus] : all);
+  const [range, useRange] = useState(!!selection);
+  const [prompts, include] = useState<boolean>();
+  const [destination, choose] = useState(snapshot.destination);
+  const [title, rename] = useState(doc.title.slice(0, 220));
+  const [folders, load] = useState<{ id: string; name: string }[]>([]);
+  const [folderId, folder] = useState("");
+  const [newName, name] = useState("");
+  const [progress, busy] = useState("");
+  const [failure, fail] = useState("");
+  const [warnings, warn] = useState<string[]>([]);
+  const [success, done] = useState("");
+  const [url, link] = useState("");
+  const [zoom, scale] = useState(1);
+  const [sourceList, showSources] = useState(false);
+  const prompt =
+    prompts ?? !(ids.length === 1 ? prefs.omitSingle : prefs.omitAll);
+  const selected = useMemo(
+    () => ({
+      ...doc,
+      title: title.trim(),
+      turns: range && selection ? [selection] : selectTurns(doc, ids, prompt),
+    }),
+    [range, selection, doc, ids, prompt, title],
+  );
+  const format = prefs.formats[prefs.preset];
+  const google = destination === "Google Docs",
+    word = destination === "Word";
+  const sources = useMemo(() => equationSources(selected), [selected]);
+  const preview =
+    destination === "PDF" && sourceList && sources.length
+      ? {
+          ...selected,
+          turns: [
+            ...selected.turns,
+            {
+              id: "source-appendix",
+              role: "assistant" as const,
+              blocks: appendix(sources),
+              warnings: [],
+            },
+          ],
+        }
+      : selected;
+  const notes = [
+    ...new Set([...selected.turns.flatMap((t) => t.warnings), ...warnings]),
+  ];
+  useEffect(() => {
+    const canvas = document.querySelector(".canvas");
+    if (!canvas) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = format.page.landscape
+        ? { A4: 297, Letter: 279.4, Legal: 355.6 }[format.page.size]
+        : format.page.size === "A4"
+          ? 210
+          : 215.9;
+      scale(
+        Math.min(
+          1,
+          Math.max(0.32, ((entry.contentRect.width - 8) * 25.4) / 96 / width),
+        ),
+      );
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [format.page, ready]);
+  useEffect(() => {
+    done("");
+    fail("");
+    link("");
+    warn([]);
+  }, [selected, destination, format, prefs.google, folderId]);
+  useEffect(() => {
+    document.title = title || "ChatGPT Exporter";
+  }, [title]);
+  async function task(label: string, action: () => Promise<void>) {
+    busy(label);
+    fail("");
+    done("");
+    warn([]);
+    link("");
+    try {
+      await action();
+    } catch (e) {
+      fail(
+        e instanceof Error
+          ? e.message
+          : "Export failed. Try a smaller selection.",
+      );
+    } finally {
+      busy("");
+    }
+  }
+  async function run() {
+    await task("Preparing export…", async () => {
+      if (google) {
+        const result = await exportGoogle(
+          selected,
+          format,
+          { ...prefs.google, folderId: folderId || undefined },
+          busy,
+        );
+        warn(result.warnings);
+        done("Google Doc created");
+        link(result.value);
+        await chrome.tabs.create({ url: result.value });
+      } else if (word) {
+        busy("Building editable Word document…");
+        const result = await renderDocx(selected, format);
+        warn(result.warnings);
+        download(result.value, selected.title + ".docx");
+        done("Word download requested");
+      } else {
+        busy("Preparing print layout…");
+        await document.fonts.ready;
+        await Promise.all(
+          [...document.querySelectorAll(".paper img")].map((img) =>
+            (img as HTMLImageElement).decode().catch(() => {
+              throw Error(
+                "A preview image failed to load. Check the selection before printing.",
+              );
+            }),
+          ),
+        );
+        window.print();
+        done("Print dialog requested. Choose Save as PDF.");
+      }
+    });
+  }
+  if (!ready) return <p className="empty">{error || "Loading settings…"}</p>;
+  return (
+    <main className="workspace">
+      <aside className="ui no-print">
+        <header className="row">
+          <span className="logo">
+            <FileText />
+          </span>
+          <strong>ChatGPT Exporter</strong>
+          <span className="version">
+            v{chrome.runtime.getManifest().version}
+          </span>
+        </header>
+        <fieldset disabled={!!progress} className="panel stack">
+          <div className="tabs">
+            {destinations.map((d) => (
+              <button
+                key={d}
+                aria-pressed={destination === d}
+                onClick={() => choose(d)}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          <label>
+            Document title
+            <input
+              value={title}
+              onChange={(e) => rename(e.target.value)}
+              maxLength={220}
+              placeholder="Enter a title"
+            />
+          </label>
+          <details className="scope" open={!!selection || !!focus}>
+            <summary>
+              {range
+                ? "Selected text"
+                : ids.length + " of " + all.length + " responses"}
+              <ChevronDown />
+            </summary>
+            <div className="group">
+              {selection && (
+                <Check value={range} onChange={useRange}>
+                  Use highlighted{" "}
+                  {selection.role === "user" ? "prompt" : "text"} only
+                </Check>
+              )}
+              {!range && (
+                <>
+                  <div className="row">
+                    <button onClick={() => pick(all)}>Select all</button>
+                    <button onClick={() => pick([])}>Clear</button>
+                  </div>
+                  <div className="choices">
+                    {responses.map((t, i) => (
+                      <Check
+                        key={t.id}
+                        value={ids.includes(t.id)}
+                        onChange={(v) =>
+                          pick(
+                            v
+                              ? [...ids, t.id]
+                              : ids.filter((id) => id !== t.id),
+                          )
+                        }
+                      >
+                        <span>
+                          {i + 1}. {excerpt(t.blocks) || "Response"}
+                        </span>
+                      </Check>
+                    ))}
+                  </div>
+                  <Check value={prompt} onChange={include}>
+                    Include matching prompts
+                  </Check>
+                  <p>Only messages loaded on the page are available.</p>
+                </>
+              )}
+            </div>
+          </details>
+          <Preset prefs={prefs} save={save} />
+          {destination === "PDF" && sources.length > 0 && (
+            <Check value={sourceList} onChange={showSources}>
+              Include equation source appendix
+            </Check>
+          )}
+          {google && (
+            <div className="stack">
+              <label>
+                Equation handling
+                <select
+                  value={prefs.google.mode}
+                  onChange={(e) =>
+                    save({
+                      google: {
+                        ...prefs.google,
+                        mode:
+                          e.target.value === "source" ? "source" : "convert",
+                      },
+                    })
+                  }
+                >
+                  <option value="convert">
+                    Word conversion + source appendix
+                  </option>
+                  <option value="source">Editable LaTeX source</option>
+                </select>
+              </label>
+              <p>
+                {prefs.google.mode === "convert"
+                  ? "Google may flatten equations. Compare them with the included source appendix."
+                  : "Text mode writes literal equations, table rows and image descriptions."}
+              </p>
+              <Check
+                value={prefs.google.pageless}
+                onChange={(pageless) =>
+                  save({ google: { ...prefs.google, pageless } })
+                }
+              >
+                Pageless document
+              </Check>
+              {configured ? (
+                <details>
+                  <summary>
+                    Drive folder ·{" "}
+                    {folders.find((f) => f.id === folderId)?.name || "My Drive"}
+                    <ChevronDown />
+                  </summary>
+                  <div className="group">
+                    <button
+                      onClick={() =>
+                        task("Loading folders…", async () =>
+                          load(await listFolders()),
+                        )
+                      }
+                    >
+                      <RefreshCw />
+                      Load app folders
+                    </button>
+                    <label>
+                      Destination folder
+                      <select
+                        value={folderId}
+                        onChange={(e) => folder(e.target.value)}
+                      >
+                        <option value="">My Drive</option>
+                        {folders.map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      New folder
+                      <input
+                        value={newName}
+                        onChange={(e) => name(e.target.value)}
+                        maxLength={150}
+                      />
+                    </label>
+                    <button
+                      disabled={!newName.trim()}
+                      onClick={() =>
+                        task("Creating folder…", async () => {
+                          const f = await createFolder(newName.trim());
+                          load([...folders, f]);
+                          folder(f.id);
+                          name("");
+                        })
+                      }
+                    >
+                      <FolderPlus />
+                      Create and select
+                    </button>
+                  </div>
+                </details>
+              ) : (
+                <p className="notice">
+                  Google setup required. Set GOOGLE_CLIENT_ID in .env.local and
+                  rebuild. See docs/GOOGLE.md. Word and PDF work offline.
+                </p>
+              )}
+            </div>
+          )}
+          <Settings prefs={prefs} save={save} compact />
+          {sources.length > 0 && (
+            <button
+              onClick={() =>
+                download(
+                  new Blob([sources.join("\n\n")], {
+                    type: "text/plain;charset=utf-8",
+                  }),
+                  selected.title + " - equations.txt",
+                )
+              }
+            >
+              <Download />
+              Save equation sources ({sources.length})
+            </button>
+          )}
+        </fieldset>
+        <footer className="stack">
+          {notes.length > 0 && (
+            <div className="notice">
+              {notes.map((note) => (
+                <p key={note}>{note}</p>
+              ))}
+            </div>
+          )}
+          {(failure || error) && (
+            <p role="alert" className="failure">
+              {failure || error}
+            </p>
+          )}
+          {success && (
+            <div role="status" className="row">
+              <CheckCircle2 />
+              {success}
+              {url && (
+                <a href={url} target="_blank" rel="noreferrer">
+                  Open Doc
+                </a>
+              )}
+            </div>
+          )}
+          <p className="row">
+            <ShieldCheck />
+            {google
+              ? "Creating a Doc sends the title and selected content to Google."
+              : word
+                ? "Local file includes source URL and equation data."
+                : "In Chrome, select Save as PDF and disable headers and footers."}
+          </p>
+          <button
+            className="primary"
+            disabled={
+              !!progress ||
+              !selected.title ||
+              !selected.turns.some((t) => t.blocks.length) ||
+              (google && !configured)
+            }
+            onClick={run}
+          >
+            {progress ? (
+              <>
+                <LoaderCircle className="spinner" />
+                {progress}
+              </>
+            ) : google ? (
+              <>
+                Create Google Doc
+                <ArrowUpRight />
+              </>
+            ) : word ? (
+              <>
+                Download Word
+                <Download />
+              </>
+            ) : (
+              <>
+                Print / Save as PDF
+                <Printer />
+              </>
+            )}
+          </button>
+        </footer>
+      </aside>
+      <div className="canvas">
+        <div className="ui no-print sheetbar">
+          <strong>Document preview</strong>
+          <span>
+            {format.page.size} ·{" "}
+            {format.page.landscape ? "Landscape" : "Portrait"} ·{" "}
+            {Math.round(zoom * 100)}%
+          </span>
+        </div>
+        <div className="sheet-wrap" style={{ zoom }}>
+          {selected.turns.length ? (
+            <Preview doc={preview} format={format} />
+          ) : (
+            <p className="empty">Select a response to preview it here.</p>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}
+const root = createRoot(document.getElementById("root")!);
+receive()
+  .then((snapshot) => root.render(<Editor snapshot={snapshot} />))
+  .catch(() =>
+    root.render(
+      <div className="empty">
+        This preview has expired. Return to ChatGPT and start a new export. Keep
+        the source tab open until the preview loads.
+      </div>,
+    ),
+  );

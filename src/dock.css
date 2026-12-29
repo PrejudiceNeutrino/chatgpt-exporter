@@ -1,0 +1,144 @@
+.dock {
+  position: fixed;
+  z-index: 2147483645;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  border: 1px solid #ffffff0e;
+  background: var(--bg);
+  padding: 7px 9px;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px #0002;
+  width: max-content;
+}
+.dock > button {
+  padding: 6px;
+  color: #b3b3b7;
+  position: relative;
+  height: 34px;
+  width: 34px;
+}
+.dock > button svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.25;
+}
+.dock .gear svg {
+  fill: currentColor;
+  stroke: currentColor;
+}
+.dock .gear svg circle {
+  fill: var(--bg);
+  stroke: var(--bg);
+  stroke-width: 0.75;
+}
+.sep {
+  height: 23px;
+  width: 1px;
+  background: #bababe;
+  margin: 0 3px;
+}
+.dock .handle {
+  cursor: grab;
+  touch-action: none;
+  width: 24px;
+  padding: 0;
+}
+.dock .handle:active {
+  cursor: grabbing;
+}
+.dock .hasSelection:after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  border: 2px solid var(--bg);
+  background: #438cff;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pop {
+  position: absolute;
+  width: min(370px, calc(100vw - 24px));
+  padding: 19px 20px 23px;
+  background: var(--bg);
+  border: 1px solid #ffffff0c;
+  box-shadow: 0 18px 50px #0004;
+  border-radius: 14px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.pop .top {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.pop .top button {
+  padding: 4px;
+}
+.tip {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  border-radius: 5px;
+  background: #505055;
+  color: white;
+  padding: 5px 8px;
+  z-index: 20;
+  transition: visibility 0s;
+}
+.dock > button:is(:hover, :focus-visible) .tip {
+  visibility: visible;
+  transition-delay: 0.45s;
+}
+.dock .toast {
+  position: absolute;
+  max-width: 275px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px #0003;
+  padding: 10px;
+  background: #343436;
+}
+.copy {
+  position: fixed;
+  z-index: 2147483646;
+  padding: 4px;
+}
+.copy button {
+  background: #29292b;
+  border: 1px solid #525257;
+  box-shadow: 0 2px 6px #0003;
+  padding: 6px;
+  color: #e5e5e9;
+  font-size: 12px;
+}
+.copy button:hover {
+  background: #404045;
+}
+.copy svg {
+  width: 15px;
+  height: 15px;
+}
+.ui .single {
+  font-size: 12px;
+  color: inherit;
+  padding: 4px 7px;
+  gap: 5px;
+  opacity: 0.78;
+  border-radius: 6px;
+}
+.ui .single:hover {
+  opacity: 1;
+  background: #8882;
+  color: inherit;
+}
+.ui .single svg {
+  width: 14px;
+  height: 14px;
+}

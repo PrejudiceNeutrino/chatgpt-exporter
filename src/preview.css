@@ -1,0 +1,123 @@
+.paper {
+  box-sizing: border-box;
+  background: white;
+  padding: var(--margin);
+  width: var(--sheet);
+  min-height: var(--height);
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  box-shadow: 0 8px 36px #0003;
+  print-color-adjust: exact;
+}
+.paper :is(h1, h2, h3, h4, h5, h6) {
+  break-after: avoid;
+  break-inside: avoid;
+}
+.paper p {
+  white-space: pre-wrap;
+  orphans: 2;
+  widows: 2;
+}
+.paper a {
+  color: #195e99;
+  text-underline-offset: 2px;
+}
+.paper :is(pre, .prompt) {
+  background: #f2f6f8;
+  padding: 0.6em 0.9em;
+  border-radius: 5px;
+  white-space: pre-wrap;
+}
+.paper .prompt {
+  background: #edf6f4;
+}
+.paper blockquote {
+  border-left: 2pt solid #94b2b6;
+  margin: 0 0 0 0.25em;
+  padding-left: 1em;
+}
+.paper :is(ol, ul) {
+  padding-left: 1.8em;
+  margin: 0.35em 0;
+}
+.paper table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  margin: 0.7em 0;
+}
+.paper :is(td, th) {
+  border: 0.8pt solid #becdd0;
+  padding: 4pt 6pt;
+  vertical-align: middle;
+}
+.paper th {
+  background: #ebf2f4;
+}
+.paper th p {
+  font-weight: 700 !important;
+}
+.paper hr {
+  border: 0;
+  border-top: 1px solid #bdc7cc;
+}
+.paper :is(.equation, .illustration, tr, img) {
+  break-inside: avoid;
+}
+.paper .illustration {
+  text-align: center;
+  break-after: avoid;
+  margin-top: 0.9em;
+}
+.paper img {
+  max-width: 100%;
+  height: auto;
+  max-height: calc(var(--height) - 2 * var(--margin) - 17mm);
+  object-fit: contain;
+}
+.paper .formula {
+  display: inline-block;
+  max-width: 100%;
+  line-height: 1.25;
+}
+.paper .katex-display {
+  margin: 0;
+  text-align: inherit;
+}
+.paper .katex-display > .katex {
+  text-align: inherit;
+}
+.paper .katex {
+  font-size: 1.05em;
+}
+.paper math {
+  font-family: "Cambria Math", math;
+}
+@media print {
+  html,
+  body,
+  #root,
+  .workspace,
+  .canvas,
+  .sheet-wrap {
+    background: white !important;
+    display: block !important;
+    height: auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    zoom: 1 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .paper {
+    box-shadow: none;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+    width: 100%;
+    zoom: 1 !important;
+  }
+}
