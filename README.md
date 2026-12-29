@@ -1,46 +1,53 @@
 # ChatGPT Exporter
 
-Turn a ChatGPT answer into a Word document, a PDF, or a Google Doc. If you only need one equation, hover over it and paste it straight into your notes.
+**Save a ChatGPT answer as a PDF, turn a conversation into editable notes, or copy a single equation into Word or Google Docs.** This desktop Chrome extension lets you choose what to keep and see the pages before you export.
 
-[Install in Chrome](#install-in-chrome) · [View a sample PDF](samples/science.pdf) · [Download a Word sample](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
+[Install in Chrome](#install-in-chrome) · [Sample PDF](samples/science.pdf) · [Sample Word file](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
 
-![PDF preview of a sample physics answer with a typeset equation, a damped wave diagram, and controls for selecting responses, zooming, and saving](docs/images/preview.png)
+![PDF preview with a damped spring equation, a vector plot, two amplitude cards and a sidebar for choosing responses](docs/images/preview.png)
 
-## From a chat to a document
+## Pick the output you need
 
-Imagine you asked why a spring stops bouncing. You want the explanation, equation, and graph in your study notes, but you can leave out the rest of the conversation.
+| If you want to | Choose | What to expect |
+| --- | --- | --- |
+| Keep the look of charts, code blocks and information cards | **PDF** | Check page breaks, captions and tables, then save through Chrome's print dialog. |
+| Keep writing or change the math | **Word** | Download a local DOCX with editable text and supported Word equations. Card contents become text you can revise. |
+| Collaborate on a document | **Google Docs** | Create a Doc in Drive after [setting up Google sign-in](docs/GOOGLE.md). Conversion can change equation formatting. |
+| Add one formula to existing notes | **Hover over the equation** | Copy directly into Word or Docs without setting up Google Cloud. |
 
-1. Click **PDF** beneath the answer. The preview opens in a new tab.
-2. Give the document a title. Check **Include matching prompts** if you want your question above the answer.
-3. Choose **Print / Save as PDF**, then **Save as PDF** in Chrome. For an editable file, switch to **Word** and click **Download Word**.
+**Word and PDF work locally.** You can start with either one as soon as you install the extension.
 
-For several answers, use the floating toolbar to choose responses. You can also highlight a passage and export just that selection. In long chats, scroll to the replies you need first. The extension can only capture messages currently loaded on the page.
+## Start under any reply
 
-![The same sample answer in a test conversation. Four copy buttons appear beside the equation, and three export buttons appear beneath the reply.](docs/images/chat.png)
+Click **G**, **W** or **PDF** beneath a reply to open that answer in the editor. For a longer conversation, use the floating toolbar to select several replies. The sidebar pairs each answer with its prompt so you can find the right exchange. Turn on **Include matching prompts** to put the questions in the document too.
 
-*Both screenshots show the installed extension running on a sample conversation in Chromium.*
+![A sample chat showing the floating toolbar, equation copy controls and three export icons under the reply](docs/images/chat.png)
 
-## Copy one equation
+Only need a paragraph? Highlight it before clicking an export button. For older replies, scroll them into view first. The extension reads messages currently loaded on the page.
 
-Hover over a formula, choose an icon, then press **Ctrl+V** in the destination document.
+## Copy a single equation
 
-| Choose | What you get |
-| --- | --- |
-| **W** | An editable equation in Word versions that accept MathML |
-| **G** | An experimental native Google Docs equation. [Check which expressions have been tested](docs/DOCS-EQUATIONS.md) |
-| **Code** | The original LaTeX source, when available |
-| **Image** | A high-resolution transparent PNG for layouts such as matrices and piecewise functions |
+Hover over a formula, choose an icon and press **Ctrl+V** where you want it.
 
-**Copying into an existing Google Doc works without Google Cloud setup.** Hover over a formula, choose **G**, then use Ctrl+V in Docs. The [live test results](docs/DOCS-REJECTIONS.md) cover 174 editable examples, including chemical formulas, ions, isotopes and derivatives. Matrices, aligned rows and labelled arrows still need a different format.
+- **W** copies MathML for Word versions that accept editable equations.
+- **G** copies a supported expression as a native Google Docs equation. This experimental feature uses an undocumented clipboard format that can change.
+- **Code** copies the original LaTeX when available.
+- **Image** copies a high-resolution transparent PNG for visual fidelity.
 
-Creating a whole Google Doc from the export window requires [Google sign-in setup](docs/GOOGLE.md). Whole-document conversion can change equation formatting. If the G button refuses a formula, your clipboard keeps its previous contents. Choose the image button explicitly for a visual copy. The clipboard feature uses an undocumented Google Docs format that may change.
+The [Google Docs test record](docs/DOCS-EQUATIONS.md) includes 174 verified editable examples, from fractions and derivatives to ions and isotopes. [Matrices, aligned rows and some labelled arrows](docs/DOCS-REJECTIONS.md) need another format. If **G** rejects an expression, your previous clipboard contents stay in place. Choose **Image** or **Code** before pasting.
 
-## Adjust the layout
+## Make the document yours
 
-- **Word** keeps supported equations editable and preserves headings, lists, tables, and code. Choose an image or the full source for formulas Word cannot represent.
-- **PDF** lets you review page breaks, repeat table headers, and keep diagrams with their captions. Zoom and page gaps change the preview. Paper size, margins, and manual breaks change the saved document.
-- **Original chat layout** prints one reply from the open chat. Try it when a visual card or image looks different in the preview.
-- **Presets** save your typography and page settings locally. You can choose a different default for each destination.
+Drag the sidebar edge to give the settings more room. Double-click it to reset the width. Set fonts, spacing and margins once, then save a different default preset for each destination.
+
+![Word preview with a wider sidebar showing typography, alignment, color and spacing settings](docs/images/word.png)
+
+- **Review the pages.** Jump to a page, fit the width or hold **Ctrl** and scroll to zoom the document. Zoom and page gaps affect only the preview.
+- **Control the output.** Change paper size, orientation and margins, or insert manual page breaks between selected replies in Word and PDF.
+- **Recover missing pictures.** In PDF mode, **Load linked images** requests photos from the listed sites. If a site declines, try **Original chat layout** for one reply while the chat is open.
+- **Check the export notes.** The editor flags content that needed a fallback. You can also save equation sources for later use.
+
+*Screenshots show the installed extension in Chromium using a sample conversation. [Recreate them locally](scripts/screenshots.mjs) with `node scripts/screenshots.mjs` after building and installing Playwright Chromium.*
 
 ## Install in Chrome
 
