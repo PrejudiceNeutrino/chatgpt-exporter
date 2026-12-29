@@ -1,0 +1,340 @@
+// Exercise the installed MV3 build against an intercepted, entirely synthetic page.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { PDFDocument } from "pdf-lib";
+import { unzipSync, strFromU8 } from "fflate";
+import katex from "katex";
+const fixture = readFileSync("tests/fixtures/science.html", "utf8");
+const extension = resolve("dist");
+mkdirSync("artifacts", { recursive: true });
+mkdirSync("samples", { recursive: true });
+const browser = await chromium.launchPersistentContext("", {
+  channel: "chromium",
+  headless: true,
+  executablePath: process.env.CHROME,
+  viewport: { width: 1360, height: 920 },
+  args: [
+    "--disable-extensions-except=" + extension,
+    "--load-extension=" + extension,
+  ],
+});
+browser.setDefaultTimeout(8000);
+const errors = [];
+browser.on("page", (p) =>
+  p.on("pageerror", (error) => errors.push(error.message)),
+);
+const page = await browser.newPage();
+const catalase = String.raw`2H_2O_2 \xrightarrow{\text{catalase}} 2H_2O + O_2`;
+const formula = katex.renderToString(catalase, { displayMode: true });
+const css = readFileSync(
+  "node_modules/katex/dist/katex.min.css",
+  "utf8",
+).replaceAll("url(fonts/", "url(/fonts/");
+const layout =
+  "<style>" +
+  css +
+  " body {background:#151517;color:white;font:17px/1.5 Segoe UI}main{max-width:750px;margin:30px auto}article{margin:40px 0} a{color:#88bfff} [data-message-author-role=user]{color:#aaa}</style>";
+let editor;
+const requests = [];
+try {
+  await browser.route("https://**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === "chatgpt.com" && url.pathname === "/c/test")
+      return route.fulfill({
+        contentType: "text/html",
+        body: fixture
+          .replace("<main>", layout + "<main>")
+          .replace(
+            "<h2>Calculus",
+            "<h2>Catalase reaction</h2>" + formula + "<h2>Calculus",
+          ),
+      });
+    if (
+      url.hostname === "chatgpt.com" &&
+      /^\/fonts\/KaTeX_[\w-]+\.woff2$/.test(url.pathname)
+    )
+      return route.fulfill({ path: "node_modules/katex/dist" + url.pathname });
+    requests.push(url.href);
+    return route.abort();
+  });
+  const dev = await browser.newCDPSession(page);
+  const contexts = [];
+  dev.on("Runtime.executionContextCreated", ({ context }) =>
+    contexts.push(context),
+  );
+  await dev.send("Runtime.enable");
+  await page.goto("https://chatgpt.com/c/test");
+  await page.locator(".single").first().waitFor();
+  assert.equal(await page.locator(".single").count(), 2);
+  // Inspect our closed toolbar via Chromium's accessibility/test protocol.
+  const { root } = await dev.send("DOM.getDocument", {
+    depth: -1,
+    pierce: true,
+  });
+  const closed = (node) =>
+    node.shadowRootType === "closed" &&
+    node.children?.some((n) => n.nodeName === "STYLE")
+      ? node
+      : (node.children?.map(closed).find(Boolean) ??
+        node.shadowRoots?.map(closed).find(Boolean));
+  const shadow = closed(root);
+  assert.ok(shadow, "No ChatGPT Exporter toolbar");
+  const { object } = await dev.send("DOM.resolveNode", {
+    nodeId: shadow.nodeId,
+  });
+  async function query(fn, ...args) {
+    const { result, exceptionDetails } = await dev.send(
+      "Runtime.callFunctionOn",
+      {
+        objectId: object.objectId,
+        functionDeclaration: fn.toString(),
+        arguments: args.map((value) => ({ value })),
+        returnByValue: true,
+      },
+    );
+    assert.ok(!exceptionDetails, exceptionDetails?.exception?.description);
+    return result.value;
+  }
+  async function click(selector) {
+    const point = await query(function (s) {
+      const el = this.querySelector(s);
+      if (!el) return;
+      el.scrollIntoView({ block: "nearest" });
+      const r = el.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    }, selector);
+    assert.ok(point, selector);
+    await page.mouse.click(...point);
+    await page.waitForTimeout(130);
+  }
+  await page.screenshot({ path: "artifacts/toolbar.png" });
+  const scope = contexts.find(
+    (c) =>
+      c.origin.startsWith("chrome-extension://") ||
+      c.name === "ChatGPT Exporter",
+  );
+  assert.ok(scope, JSON.stringify(contexts.map((c) => c.name)));
+  const evaluate = async (expression) =>
+    (
+      await dev.send("Runtime.evaluate", {
+        contextId: scope.id,
+        expression,
+        returnByValue: true,
+        awaitPromise: true,
+      })
+    ).result.value;
+  // Intercept the final Clipboard API boundary to avoid changing a person's clipboard.
+  await evaluate(
+    `Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{globalThis.copyText=text},write:async items=>{const blob=await items[0].getType("image/png");globalThis.copyImage=await new Promise(resolve=>{let r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(blob)})}}})`,
+  );
+  assert.equal(
+    await query(function () {
+      return !!this.querySelector(".copy");
+    }),
+    false,
+  );
+  await page.locator(".katex-display .katex").first().hover();
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: "artifacts/hover.png" });
+  await click(".copy button");
+  assert.equal(await evaluate("globalThis.copyText"), catalase);
+  await click(".gear");
+  await page.screenshot({ path: "artifacts/settings.png" });
+  await click(".settings details:last-child summary");
+  await query(function () {
+    let input = this.querySelector(".settings details:last-child select");
+    input.value = "image";
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await page.waitForTimeout(180);
+  await click(".gear");
+  await page.locator(".katex-display .katex").first().hover();
+  await page.waitForTimeout(150);
+  await click(".copy button");
+  for (let i = 0; i < 30 && !(await evaluate("!!globalThis.copyImage")); i++)
+    await page.waitForTimeout(100);
+  const png = await evaluate("globalThis.copyImage");
+  assert.ok(
+    png,
+    await query(function () {
+      return this.querySelector(".copy")?.textContent;
+    }),
+  );
+  writeFileSync(
+    "artifacts/catalase.png",
+    Buffer.from(png.split(",")[1], "base64"),
+  );
+  const baseline =
+    "data:image/png;base64," +
+    readFileSync("tests/fixtures/catalase.png").toString("base64");
+  const difference = await page.evaluate(
+    async (urls) => {
+      const images = await Promise.all(
+        urls.map(async (src) => {
+          const im = new Image();
+          im.src = src;
+          await im.decode();
+          return im;
+        }),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = images[0].width;
+      canvas.height = images[0].height;
+      const ctx = canvas.getContext("2d");
+      const [a, b] = images.map((im) => {
+        ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      });
+      return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length;
+    },
+    [baseline, png],
+  );
+  assert.ok(
+    difference < 5,
+    "Catalase clipboard visual regression: " + difference,
+  );
+  console.log("Hover clipboard payloads OK");
+  const open = async (action) => {
+    const [tab] = await Promise.all([browser.waitForEvent("page"), action()]);
+    editor = tab;
+    await tab.locator(".paper").waitFor();
+    return tab;
+  };
+  const first = await open(() => page.locator(".single").first().click());
+  assert.match(await first.locator(".paper").innerText(), /Calculus/);
+  assert.doesNotMatch(
+    await first.locator(".paper").innerText(),
+    /Derive the integral|Linear algebra/,
+  );
+  if (!(await first.evaluate(() => chrome.runtime.getManifest().oauth2)))
+    assert.ok(await first.getByText(/Google setup required/).isVisible());
+  await first.screenshot({ path: "artifacts/editor.png" });
+  await first.getByText("Include matching prompts").click();
+  await first.getByText("Select all").click();
+  assert.match(await first.locator(".paper").innerText(), /Compare models/);
+  await first.getByText("Clear", { exact: true }).click();
+  assert.equal(await first.locator(".paper").count(), 0);
+  await first.close();
+  await page.bringToFront();
+  await page.evaluate(() => {
+    const r = document.createRange();
+    r.selectNodeContents(document.querySelector("strong"));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(r);
+  });
+  const part = await open(() => click('[aria-label="Word"]'));
+  assert.equal(
+    (await part.locator(".paper section").innerText()).trim(),
+    "integration",
+  );
+  await part.close();
+  await page.bringToFront();
+  await page.evaluate(() => getSelection().removeAllRanges());
+  const full = await open(() => click('[aria-label="PDF"]'));
+  await full
+    .locator(".paper img")
+    .first()
+    .evaluate((img) => img.decode());
+  await full.evaluate(() => document.fonts.ready);
+  assert.equal(await full.locator(".paper .katex").count(), 10);
+  assert.equal(await full.locator(".paper .prompt").count(), 2);
+  await full.evaluate(() => {
+    window.print = () => {
+      window.printCalled = true;
+    };
+  });
+  await full.getByText("Print / Save as PDF").click();
+  await full.waitForFunction(() => window.printCalled);
+  const pdf = await full.pdf({
+    path: "samples/science.pdf",
+    preferCSSPageSize: true,
+    printBackground: true,
+  });
+  const doc = await PDFDocument.load(pdf);
+  assert.ok(doc.getPageCount() >= 2);
+  assert.ok(Math.abs(doc.getPage(0).getWidth() - 595) < 2);
+  assert.ok(
+    !pdf.toString("latin1").includes("/Subtype /Image"),
+    "Expected vector illustration",
+  );
+  await full.getByText("Include equation source appendix").click();
+  assert.match(await full.locator(".paper").innerText(), /Equation sources/);
+  assert.ok((await full.locator(".paper").innerText()).includes(catalase));
+  const [sources] = await Promise.all([
+    full.waitForEvent("download"),
+    full.getByText("Save equation sources (10)").click(),
+  ]);
+  assert.ok(readFileSync(await sources.path(), "utf8").includes(catalase));
+  await full.getByRole("button", { name: "Word", exact: true }).click();
+  const [file] = await Promise.all([
+    full.waitForEvent("download"),
+    full.getByText("Download Word").click(),
+  ]);
+  await file.saveAs("samples/science.docx");
+  const parts = unzipSync(readFileSync("samples/science.docx"));
+  const xml = strFromU8(parts["word/document.xml"]);
+  assert.equal(xml.match(/<m:oMath>/g)?.length, 10);
+  assert.ok(
+    xml.includes("<m:m>") && xml.includes("<m:f>") && xml.includes("<m:rad>"),
+  );
+  const retained = strFromU8(parts["customXml/item1.xml"]);
+  assert.ok(
+    retained.includes("&lt;svg") &&
+      retained.includes("M20 120Q60 10 185 20L380 20"),
+  );
+  assert.ok(
+    xml.includes("svgBlip") &&
+      Object.keys(parts).some((s) => s.endsWith(".svg")),
+  );
+  const drawing = Object.keys(parts).find((s) => s.endsWith(".png"));
+  assert.ok(drawing);
+  assert.equal(Buffer.from(parts[drawing]).readUInt32BE(16), 1200);
+  assert.ok(strFromU8(parts["customXml/item1.xml"]).includes(catalase));
+  await full.getByText("Page layout", { exact: true }).click();
+  await full.getByText("Landscape", { exact: true }).click();
+  const landscape = await PDFDocument.load(
+    await full.pdf({ preferCSSPageSize: true }),
+  );
+  assert.ok(landscape.getPage(0).getWidth() > 800);
+  await full.getByText("Typography", { exact: true }).click();
+  await full.getByLabel("Font family").selectOption("Georgia");
+  await full.waitForFunction(() =>
+    getComputedStyle(document.querySelector(".paper")).fontFamily.includes(
+      "Georgia",
+    ),
+  );
+  await full.getByText("Manage preset").click();
+  const [preset] = await Promise.all([
+    full.waitForEvent("download"),
+    full.getByText("Export formatting").click(),
+  ]);
+  await preset.saveAs("artifacts/preset.json");
+  await full.getByText("Reset this preset").click();
+  await full.locator("input[type=file]").setInputFiles("artifacts/preset.json");
+  await full.getByText("Formatting imported.").waitFor();
+  const sample = await browser.newPage();
+  await sample.goto(full.url() + "#sample");
+  await sample.waitForFunction(
+    () =>
+      document.querySelector(".paper") &&
+      getComputedStyle(document.querySelector(".paper")).fontFamily.includes(
+        "Georgia",
+      ),
+  );
+  assert.ok(await sample.getByText("Landscape", { exact: true }).count());
+  assert.deepEqual(errors, []);
+  assert.deepEqual(requests, []);
+  console.log(
+    "Selection, prompt privacy, preferences, offline package, DOCX, print command and vector PDF OK",
+  );
+} catch (error) {
+  console.log("Page errors", errors);
+  await (editor && !editor.isClosed() ? editor : page).screenshot({
+    path: "artifacts/failure.png",
+  });
+  throw error;
+} finally {
+  await browser.close();
+}
