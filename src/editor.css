@@ -196,3 +196,80 @@ body {
     position: static;
   }
 }
+
+@media screen {
+  .canvas {
+    container-type: inline-size;
+    overflow-anchor: none;
+  }
+  .reader-tools {
+    position: sticky;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #1d1e20;
+    min-height: 56px;
+    height: auto;
+    padding: 9px 0;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .reader-tools .tool-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .reader-tools .tool-group + .tool-group {
+    border-left: 1px solid #414145;
+    padding-left: 12px;
+  }
+  .reader-tools button {
+    padding: 6px;
+    color: #ddd;
+  }
+  .reader-tools input:not([type="checkbox"]),
+  .reader-tools select {
+    width: auto;
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 13px;
+    border-radius: 7px;
+  }
+  .reader-tools input:not([type="checkbox"]) {
+    width: 46px;
+    text-align: center;
+    padding: 3px;
+  }
+  .reader-tools .tool-group select {
+    width: 152px;
+  }
+  .reader-tools > select {
+    width: 112px;
+  }
+  .reader-tools > span {
+    color: #aaaeb9;
+  }
+  @container (max-width:740px) {
+    .reader-tools > span {
+      display: none;
+    }
+  }
+  @container (max-width:545px) {
+    .reader-tools {
+      gap: 4px;
+    }
+    .reader-tools .tool-group + .tool-group {
+      border: 0;
+      padding: 0;
+    }
+    .reader-tools .tool-group {
+      gap: 1px;
+    }
+    .reader-tools .tool-group select {
+      width: 136px;
+    }
+  }
+}

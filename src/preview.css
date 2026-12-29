@@ -32,7 +32,7 @@
   box-shadow: 0 8px 36px #0003;
 }
 .paper .page-sheet + .page-sheet {
-  margin-top: 24px;
+  margin-top: var(--preview-gap, 24px);
 }
 /* Include the outermost content margins in the measured block height. */
 .paper .page-body {

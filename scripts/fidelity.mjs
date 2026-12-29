@@ -120,6 +120,39 @@ try {
   assert.equal(data.headers, data.pages - 1);
   assert.ok(data.overflow.every((x) => x <= 2));
   assert.match(data.svg, /marker-end="url\(/);
+  const gap = editor.getByLabel("Page gap");
+  await gap.selectOption("0");
+  const pageGap = () =>
+    editor
+      .locator(".page-sheet")
+      .evaluateAll(
+        ([a, b]) =>
+          b.getBoundingClientRect().top - a.getBoundingClientRect().bottom,
+      );
+  assert.ok(Math.abs(await pageGap()) < 1);
+  await editor.getByLabel("Preview zoom").selectOption("page");
+  await gap.selectOption("40");
+  assert.ok(Math.abs((await pageGap()) - 40) < 1);
+  await editor.getByLabel("Next page").click();
+  await editor.waitForFunction(
+    () => document.querySelector('[aria-label="Page number"]').value === "2",
+  );
+  await editor.getByLabel("Zoom in").click();
+  const jump = editor.getByLabel("Page number");
+  await jump.fill("1");
+  await jump.press("Enter");
+  await editor.waitForFunction(
+    () => document.querySelector(".canvas").scrollTop === 0,
+  );
+  assert.equal(await jump.inputValue(), "1");
+  await editor.screenshot({ path: "artifacts/page-controls.png" });
+  await editor.getByLabel("Preview zoom").selectOption("0.25");
+  await jump.fill("5");
+  await jump.press("Enter");
+  await editor.getByLabel("Previous page").click();
+  await editor.waitForFunction(
+    () => document.querySelector('[aria-label="Page number"]').value === "4",
+  );
   const pdf = await editor.pdf({
     path: "artifacts/fidelity.pdf",
     preferCSSPageSize: true,

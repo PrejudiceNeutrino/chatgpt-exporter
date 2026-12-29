@@ -1,3 +1,4 @@
+import { usePageView } from "./page-view";
 import { useEffect, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -106,7 +107,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
   const [warnings, warn] = useState<string[]>([]);
   const [success, done] = useState("");
   const [url, link] = useState("");
-  const [zoom, scale] = useState(1);
+
   const [sourceList, showSources] = useState(false);
   useEffect(() => {
     if (ready && focus)
@@ -233,21 +234,13 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
       ...warnings,
     ]),
   ];
-  useEffect(() => {
-    const canvas = document.querySelector(".canvas");
-    if (!canvas) return;
-    const observer = new ResizeObserver(([entry]) => {
-      const width = sheet.width;
-      scale(
-        Math.min(
-          1,
-          Math.max(0.32, ((entry.contentRect.width - 8) * 25.4) / 96 / width),
-        ),
-      );
-    });
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [sheet.width, ready]);
+  const pageCount = destination === "PDF" && selected.turns.length ? pages : 0;
+  const { canvas, bar, controls, gap, zoom } = usePageView(
+    sheet.width,
+    sheet.height,
+    pageCount,
+    ready,
+  );
   useEffect(() => {
     done("");
     fail("");
@@ -686,13 +679,14 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
           </button>
         </footer>
       </aside>
-      <div className="canvas">
-        <div className="ui no-print sheetbar">
-          <strong>
-            {destination === "PDF" && selected.turns.length && pages
-              ? pages + (pages === 1 ? " page" : " pages")
-              : "Document preview"}
-          </strong>
+      <div ref={canvas} className="canvas">
+        <div
+          ref={bar}
+          className={
+            "ui no-print sheetbar" + (pageCount ? " reader-tools" : "")
+          }
+        >
+          {pageCount ? controls : <strong>Document preview</strong>}
           <span>
             {format.page.size} ·{" "}
             {format.page.landscape ? "Landscape" : "Portrait"} ·{" "}
@@ -704,12 +698,13 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
           style={
             destination === "PDF" && selected.turns.length && pages
               ? {
+                  ["--preview-gap" as string]: gap / zoom + "px",
                   width: sheet.width * zoom + "mm",
                   height:
                     "calc(" +
                     sheet.height * zoom * pages +
                     "mm + " +
-                    (pages - 1) * 24 * zoom +
+                    (pages - 1) * gap +
                     "px)",
                 }
               : undefined
