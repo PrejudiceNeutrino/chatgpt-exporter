@@ -13,16 +13,17 @@ Tested on Windows on December 29, 2026. Chrome for Testing 161 ran the unpacked 
 | Partial derivatives and vectors | Native OMML in sample | Typeset | Import plus source appendix | Delimited source |
 | Matrix, determinant and piecewise cases | Native OMML in sample | Typeset | Import plus source appendix | Delimited source |
 | Reaction and labelled catalase arrow | Native OMML, arrow width differs | Typeset | Import plus source appendix | Delimited source |
-| Unsupported equations | Visible source with warning | MathML or literal source | Source appendix | TeX or MathML |
+| Unsupported equations | Image or full source with warning | MathML or literal source | Source appendix | TeX or MathML |
 | Static inline SVG | SVG with high-resolution PNG alternative | Sample retained vector paths | Embedded drawing submitted | Description only |
 | Accessible image or canvas | Embedded bitmap | Bitmap | Embedded bitmap submitted | Description only |
 | Cross-origin frame or unreadable pixels | Placeholder and warning | Placeholder and warning | Same as Word | Description or placeholder |
-| Page setup | Paper and margins, optional Web Layout hint | Print CSS, subject to dialog | Optional pageless request and readback | Same pageless request |
+| Page setup | Paper and margins, optional Web Layout hint | Measured sheets and manual breaks, subject to dialog | Optional pageless request and readback | Same pageless request |
 | Append | No | No | Disabled | Disabled |
 
 ## Evidence
 
-- **44 automated tests** across six files cover capture, formatting, formula normalization and fallback, unsafe input, generated Word structure, Google requests and failure readback, and rendered preview elements. Type checking, lint, production build and both browser suites passed. npm audit reported zero vulnerabilities after updates.
+- **251 automated tests** exercise capture, formatting, conversion, diagram preservation, preview and simulated Google behavior. The Windows Open XML SDK validated both the 110-equation package and the browser-generated fidelity fixture against the Office 2013 schema. Word Desktop opened the corpus with 110 native equations. The six-page Word render was inspected visually.
+- **Pagination** passed 29 synthetic Chromium scenarios across 88 PDF pages. The packaged editor also produced five matching sheets for a long expression, a diagram and a 95-row table. Headers repeated on all four table pages. No personal ChatGPT layouts or live Google credentials were used.
 - **Installed browser checks** covered single, multiple, full and partial selection, prompt omission, font changes, imported settings, persistent storage, landscape output, the source appendix, the source text download and a real Word download. The catalase clipboard PNG was visually inspected and compared with a baseline. The final clipboard write was intercepted to preserve the system clipboard. Pasting into a third-party editor remains unverified.
 - **Word sample** passed the Office 2013 schema check with zero errors. Word reported 10 native equations, one table and one inline drawing. In a separate Word session its PDF showed the labelled reaction, upper and lower limits, chemical indices, radicals, derivative orders, matrix entries, determinant bars, cases, vectors and step response. Web Layout was requested separately and Word opened in Print Layout.
 - **PDF sample** came from Chromium's print engine using the packaged extension preview and CSS page size. The browser test intercepts the dialog invocation and calls the Chromium PDF engine. The extension itself requires the print dialog. The two A4 pages had 34 and 35 drawing paths and no image objects. The curve, axes, labels and caption stayed together. Final dialog interaction remains manual.

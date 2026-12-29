@@ -6,7 +6,7 @@
 - The picker shows a prompt excerpt above each response excerpt. The checkbox selects the answer. **Include matching prompts** adds the corresponding questions to the document. **Unavailable** means the extension could not identify a loaded prompt for that answer.
 - Use the floating toolbar’s **G**, **W**, or **PDF** button to preview all loaded responses with that destination selected. The conversation icon opens the expanded response picker even when text is highlighted. If detection fails, click the outlined answer to preview that section or press Escape to cancel. Verify that the outline covers the intended content. Expand the response count for checkboxes, **Select all**, **Clear** and **Include matching prompts**.
 - Highlight part of one message first to use only that range. A blue dot indicates selected text. A selection that cuts through a rendered formula includes that whole formula. An explicitly highlighted prompt is itself the selected content. Clear a cross-message selection and use the checkboxes instead.
-- Review the count and preview. Scroll through long chats first. Messages removed by virtual scrolling, alternate branches, hidden responses, and content still streaming may be absent. Export in sections if necessary. The editor works from a snapshot. Reopen it for a later version.
+- Review the count and preview. Scroll through long chats first. Messages removed by virtual scrolling, alternate branches, hidden responses, and content still streaming may be absent. Export in sections if necessary. Single-response previews capture the answer and matching prompts, with short excerpts for other messages. Keep the same conversation open while expanding the selection. After ten minutes or a chat layout change, open **Choose responses** again for a fresh capture.
 
 Keep the ChatGPT tab open until the preview appears. Export does not start until you confirm the destination in the editor. Click the gear to change defaults. Press Escape to dismiss the panel. Drag the six dots, or double-click them to reset the toolbar.
 
@@ -18,15 +18,21 @@ Under **Settings → Toolbar & equation copy** choose **Rendered image (PNG)** f
 
 ## Customize
 
-Choose scientific notes, mathematical derivations, academic research, compact reference, or visual explanations. Changes save locally to the current preset. In **Typography**, choose one of 16 categories, then its family, size, weight, color, alignment, line height and spacing. Sizes and paragraph gaps use points. Line spacing is a multiplier. Inline items inherit their paragraph's layout. Math typesetting uses dedicated fonts. Destination applications may substitute fonts.
+Choose scientific notes, mathematical derivations, academic research, compact reference, or visual explanations. Changes save locally to the current preset. Under **Destination defaults**, choose a starting preset for each export type. Selecting a preset in the editor also saves it for that destination. Editing one preset affects all destinations that use it. In **Typography**, choose a category to see its supported controls. Sizes and paragraph gaps use points. Line spacing is a multiplier. Inline items inherit their paragraph's layout. Math typesetting uses dedicated fonts. Destination applications may substitute fonts.
 
 **Page layout** controls A4, Letter or Legal paper, orientation, margins in millimeters and Word's Web Layout preference. **Manage preset** exports or imports the active preset as JSON. Import replaces just that preset, including its page options. Reset restores the selected preset. The JSON excludes the chat, account information, folder and prompt preferences.
+
+Under **Equations & diagrams**, set the automatic equation size floor (9 pt by default). Long formulas can wrap at operators. If an expression cannot fit, check the warning and try landscape or smaller margins. For unsupported Word equations, choose a high-resolution image or literal source. If the image cannot be rendered safely the exporter includes the source.
+
+**Print optimized** improves contrast for light SVG labels and axes on white paper. **Original colors and background** restores the sampled solid background. **Grayscale** converts vector colors to shades of gray. Check diagrams that use overlapping objects or color to convey meaning. These settings apply to SVG diagrams.
+
+With multiple responses selected for Word or PDF, open **Manual page breaks** and choose which responses should start on a new page. A matching prompt travels with its answer when included.
 
 ## Choose a destination
 
 - **Google Docs** needs [one-time configuration](GOOGLE.md). Use **Drive folder** to load accessible folders or create one. Check the sharing settings of the destination. Word conversion preserves a visible equation source appendix. Direct source mode favors editable literal math and plain table rows. Both create a new file. The desktop preview represents the source document, so compare the opened Google Doc with it. If an error mentions a partially created file, inspect Drive before retrying.
 - **Word** downloads a DOCX. Review any warnings and inspect complicated expressions. The file contains the conversation URL, message IDs, capture time and original equation data in custom XML. Remove private metadata before sharing externally.
-- **PDF** opens Chrome's print dialog. Choose **Save as PDF**, disable headers and footers and check paper size, orientation and scale. Enable background graphics for shaded elements if needed. Check final page breaks there. The in-extension preview is continuous. Select **Include equation source appendix** to preserve copyable source in the PDF.
+- **PDF** opens Chrome's print dialog. Choose **Save as PDF**, disable headers and footers and check paper size, orientation and scale. Enable background graphics for shaded elements if needed. Check final page breaks there. The preview measures pages with the chosen paper size and margins. Use the same paper and orientation with default scaling. Printer settings can change the final pagination. Select **Include equation source appendix** to preserve copyable source in the PDF.
 - **Save equation sources** exports the current selection's ordered delimited TeX or MathML as a separate text file.
 
 ## When something is missing

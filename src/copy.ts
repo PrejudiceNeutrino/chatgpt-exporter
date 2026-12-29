@@ -1,6 +1,8 @@
 import katex from "katex";
 import "katex/contrib/mhchem";
 import css from "katex/dist/katex.css?inline";
+import { nativeMath } from "./native-math";
+import { useTypesetSource } from "./extract/math";
 import type { MathNode } from "./model";
 
 // Render only a freshly typeset equation, never page markup. Keep a generous
@@ -9,20 +11,30 @@ export async function equationPng(node: MathNode): Promise<Blob> {
   const formula = document.createElement("div");
   formula.style.cssText =
     "font:42px serif;display:inline-block;white-space:nowrap;padding:28px;color:black";
-  let refused = false;
-  katex.render(node.tex, formula, {
-    output: "html",
-    trust: () => {
-      refused = true;
-      return false;
-    },
-    throwOnError: true,
-    strict: "ignore",
-    maxExpand: 1000,
-    maxSize: 50,
-    displayMode: node.display,
-  });
-  if (refused) throw Error("Unsupported command");
+  if (!useTypesetSource(node)) {
+    const math = nativeMath(node);
+    if (
+      !math?.querySelector("mtable[columnlines],mtable[rowlines]") ||
+      math.querySelector("merror,menclose,mlabeledtr,[columnspan],[rowspan]")
+    )
+      throw Error("No supported image rendering");
+    formula.append(math);
+  } else {
+    let refused = false;
+    katex.render(node.tex, formula, {
+      output: "html",
+      trust: () => {
+        refused = true;
+        return false;
+      },
+      throwOnError: true,
+      strict: "ignore",
+      maxExpand: 1000,
+      maxSize: 50,
+      displayMode: node.display,
+    });
+    if (refused) throw Error("Unsupported command");
+  }
   const svg =
     '<svg xmlns="http://www.w3.org/2000/svg" width="4096" height="1536"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>' +
     css.replaceAll("&", "&amp;").replaceAll("<", "&lt;") +

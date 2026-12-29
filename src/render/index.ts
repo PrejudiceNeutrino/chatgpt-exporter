@@ -7,7 +7,10 @@ import type {
   Inline,
   Report,
 } from "../model";
-import { toOmml } from "./math";
+import { toOmml, equationWidthEm } from "./math";
+import { diagram } from "../diagram";
+import { equationPng } from "../copy";
+import { useTypesetSource } from "../extract/math";
 import { sanitizeSvg } from "../extract/markup";
 import { picture } from "./media";
 import { table } from "./table";
@@ -37,6 +40,7 @@ type Context = {
   width: number;
   level: number;
   header?: boolean;
+  keepNext?: boolean;
   listId?: number;
 };
 
@@ -70,7 +74,7 @@ function paragraph(ctx: Context, body: string, rule = false) {
     !listId && (level || category === "quote")
       ? `<w:ind w:left="${Math.min(9, level) * 360 + (category === "quote" ? 240 : 0)}"/>`
       : "";
-  return `<w:p><w:pPr><w:pStyle w:val="${styleId(category)}"/>${numbering}${border}${shade}${indent}</w:pPr>${body}</w:p>`;
+  return `<w:p><w:pPr><w:pStyle w:val="${styleId(category)}"/>${ctx.keepNext ? "<w:keepNext/>" : ""}${numbering}${border}${shade}${indent}</w:pPr>${body}</w:p>`;
 }
 
 export async function renderDocx(
@@ -107,7 +111,7 @@ export async function renderDocx(
       }
       try {
         return await picture(
-          item,
+          diagram(item, format.diagramMode ?? "print"),
           ++graphics,
           ctx.width,
           page.height * 0.93,
@@ -126,19 +130,76 @@ export async function renderDocx(
         `<equation index="${n}" display="${item.display}"><tex>${x(item.tex)}</tex><mathml>${x(item.mathml || "")}</mathml></equation>`,
       );
       const category = item.display ? "displayMath" : "inlineMath";
+      const style = { ...format.styles[category], weight: 400 };
+      const available = ctx.width * 0.75;
+      const minSize = Math.min(style.size, format.minEquationSize ?? 9);
+      const notice = (reason: string) =>
+        warnings.push("Equation " + n + ": " + reason);
       try {
-        const equation = toOmml(item, format.styles[category]);
+        const width = equationWidthEm(item, style.size);
+        if (width * style.size > available) {
+          style.size = Math.max(
+            minSize,
+            Math.floor((2 * available) / width) / 2,
+          );
+          notice("Wide expression. Check layout at " + style.size + " pt.");
+        }
+        const equation = toOmml(item, style, notice, available / style.size);
         if (!standalone || !item.display) return equation;
         const { align } = format.styles.displayMath;
         return `<m:oMathPara><m:oMathParaPr><m:jc m:val="${align === "justify" ? "centerGroup" : align}"/></m:oMathParaPr>${equation}</m:oMathPara>`;
       } catch {
+        const compatible = useTypesetSource(item);
+        if (
+          format.equationFallback !== "source" &&
+          typeof createImageBitmap === "function"
+        ) {
+          try {
+            const png = await equationPng(item);
+            const image = await createImageBitmap(png);
+            const width = (image.width * style.size) / 31.5,
+              height = (image.height * style.size) / 31.5;
+            image.close();
+            if (width > ctx.width * 1.03 || height > page.height * 0.93)
+              throw Error("Fallback would be unreadable");
+            const data = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(png);
+            });
+            const drawing = await picture(
+              {
+                type: "media",
+                kind: "image",
+                data,
+                width,
+                height,
+                alt: compatible ? item.tex : "Augmented matrix",
+              },
+              ++graphics,
+              ctx.width,
+              page.height,
+              embed,
+            );
+            notice(
+              "Embedded as a high-resolution image. The original source is retained.",
+            );
+            return drawing;
+          } catch {
+            // A failed or oversized image must fall back to the complete source.
+          }
+        }
         warnings.push(
           `Equation ${n} could not be represented safely in Word. Its source is visible in the document.`,
         );
         return run(
           "code",
           "[Equation source: " +
-            (item.tex || item.mathml || "unavailable") +
+            ((compatible && item.tex) ||
+              item.mathml ||
+              item.tex ||
+              "unavailable") +
             "]",
         );
       }
@@ -224,6 +285,8 @@ export async function renderDocx(
           out += paragraph(
             {
               ...here,
+              keepNext:
+                item.type === "media" && items[index + 1]?.type === "caption",
               category:
                 item.type === "media"
                   ? "caption"
@@ -239,7 +302,14 @@ export async function renderDocx(
           if (item.type === "caption") here.category = "caption";
           let body = "";
           for (const child of item.children) body += await inline(child, here);
-          out += paragraph(here, body);
+          out += paragraph(
+            {
+              ...here,
+              keepNext:
+                item.type === "caption" && items[index + 1]?.type === "table",
+            },
+            body,
+          );
         }
       }
     }
@@ -250,6 +320,8 @@ export async function renderDocx(
     run("title", doc.title),
   );
   for (const turn of doc.turns) {
+    if (turn.pageBreak && turn.blocks.length)
+      content += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     content += await blocks(turn.blocks, {
       category: turn.role === "user" ? "prompt" : "body",
       level: 0,

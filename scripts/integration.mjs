@@ -296,6 +296,10 @@ try {
   await first.screenshot({ path: "artifacts/editor.png" });
   await first.getByText("Include matching prompts").click();
   await first.getByText("Select all").click();
+  await first
+    .locator(".paper")
+    .getByText(/Compare models/)
+    .waitFor();
   assert.match(await first.locator(".paper").innerText(), /Compare models/);
   await first.getByText("Clear", { exact: true }).click();
   assert.equal(await first.locator(".paper").count(), 0);
@@ -386,6 +390,10 @@ try {
     printBackground: true,
   });
   const doc = await PDFDocument.load(pdf);
+  assert.equal(
+    await full.locator(".paper .page-sheet").count(),
+    doc.getPageCount(),
+  );
   assert.ok(doc.getPageCount() >= 2);
   assert.ok(Math.abs(doc.getPage(0).getWidth() - 595) < 2);
   assert.ok(

@@ -7,7 +7,7 @@ import {
 import katex from "katex";
 import "katex/contrib/mhchem";
 import "katex/dist/katex.min.css";
-import { sanitizeMath } from "./extract/markup";
+import { equationLabel, nativeMath } from "./native-math";
 import type {
   Inline,
   Block,
@@ -18,6 +18,10 @@ import type {
   Category,
   Typography,
 } from "./model";
+import { paperSize } from "./presets";
+import { diagram } from "./diagram";
+import { useTypesetSource } from "./extract/math";
+import { paginate } from "./pagination";
 import "./preview.css";
 
 function type(t: Typography, inline = false): CSSProperties {
@@ -52,7 +56,7 @@ function Formula({ node, style }: { node: MathNode; style: Typography }) {
     try {
       if (!node.mathml) throw Error();
       let refused = false;
-      if (node.tex)
+      if (useTypesetSource(node))
         katex.render(node.tex, el, {
           displayMode: node.display,
           output: "htmlAndMathml",
@@ -71,45 +75,17 @@ function Formula({ node, style }: { node: MathNode; style: Typography }) {
         throw Error();
       }
     } catch {
-      const safe = node.mathml && sanitizeMath(node.mathml);
-      if (safe)
-        el.append(
-          document.importNode(
-            new DOMParser().parseFromString(safe, "application/xml")
-              .documentElement,
-            true,
-          ),
-        );
+      const math = nativeMath(node);
+      if (math) el.append(math);
       else el.textContent = "[Equation source: " + node.tex + "]";
-    }
-    const fit = () => {
-      el.style.zoom = "1";
-      const width = el.parentElement!.clientWidth;
-      if (width && el.scrollWidth > width)
-        el.style.zoom = String((width - 2) / el.scrollWidth);
-    };
-    fit();
-    void document.fonts.ready.then(() => {
-      if (el.isConnected) fit();
-    });
-    if (typeof ResizeObserver !== "undefined") {
-      let width = el.parentElement!.clientWidth;
-      const observer = new ResizeObserver(() => {
-        if (el.parentElement && width !== el.parentElement.clientWidth) {
-          width = el.parentElement.clientWidth;
-          fit();
-        }
-      });
-      observer.observe(el.parentElement!);
-      return () => observer.disconnect();
     }
   }, [node, style]);
   const formula = (
     <span
-      title={node.tex}
+      title={equationLabel(node)}
       className="formula"
       ref={ref}
-      style={type(style, true)}
+      style={{ ...type(style, true), fontWeight: 400 }}
     />
   );
   return node.display ? (
@@ -120,7 +96,14 @@ function Formula({ node, style }: { node: MathNode; style: Typography }) {
     formula
   );
 }
-function Illustration({ node }: { node: Media }) {
+function Illustration({
+  node: original,
+  mode,
+}: {
+  node: Media;
+  mode: Format["diagramMode"];
+}) {
+  const node = diagram(original, mode ?? "print");
   const src =
     node.kind === "svg"
       ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(node.data)
@@ -130,20 +113,85 @@ function Illustration({ node }: { node: Media }) {
 export function Preview({
   doc,
   format,
+  paginated = false,
+  onPages,
+  onNotes,
 }: {
   doc: ExportDocument;
   format: Format;
+  paginated?: boolean;
+  onPages?: (pages: number) => void;
+  onNotes?: (notes: string[]) => void;
 }) {
+  const source = useRef<HTMLElement>(null);
+  const output = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const original = source.current!;
+    let cancelled = false;
+    function layout() {
+      if (cancelled) return;
+      const notes = new Set<string>();
+      let paper = original;
+      if (paginated) {
+        paper = original.cloneNode(true) as HTMLElement;
+        paper.className = "paper";
+        paper.removeAttribute("inert");
+        output.current!.replaceChildren(paper);
+      }
+      for (const el of paper.querySelectorAll<HTMLElement>(".formula")) {
+        el.style.zoom = "1";
+        el.classList.remove("wrap-math");
+        const width = el.parentElement!.clientWidth;
+        if (!width || el.scrollWidth <= width + 1) continue;
+        const size = parseFloat(el.style.fontSize);
+        const floor = Math.min(1, (format.minEquationSize ?? 9) / size);
+        const ratio = (width - 2) / el.scrollWidth;
+        el.style.zoom = String(Math.max(floor, ratio));
+        if (ratio < floor) {
+          el.classList.add("wrap-math");
+          if (el.scrollWidth * floor > width + 2) {
+            notes.add(
+              "An equation exceeds the available width. Use landscape or smaller margins. Oversized PDF formulas show their source.",
+            );
+            if (paginated) {
+              const literal = el.querySelector(".katex")
+                ? el.title
+                : el.querySelector("math")?.outerHTML;
+              if (literal) {
+                el.textContent = "[Wide equation source: " + literal + "]";
+                el.style.zoom = "1";
+                el.style.whiteSpace = "pre-wrap";
+                el.style.overflowWrap = "anywhere";
+              }
+            }
+          }
+        }
+      }
+      if (paginated) {
+        onPages?.(paginate(paper));
+        if (paper.querySelector("[data-scaled]"))
+          notes.add(
+            "A tall item required scaling to fit a page. Check readability before printing.",
+          );
+      }
+      onNotes?.([...notes]);
+    }
+    layout();
+    const images = [...original.querySelectorAll("img")];
+    void Promise.all([
+      document.fonts.ready,
+      ...images.map((img) => img.decode?.().catch(() => {})),
+    ]).then(layout);
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, format, paginated, onPages, onNotes]);
   const { styles: s, page } = format;
-  const [w, h] =
-    page.size === "A4"
-      ? [210, 297]
-      : [215.9, page.size === "Legal" ? 355.6 : 279.4];
-  const width = page.landscape ? h : w,
-    height = page.landscape ? w : h;
+  const { width, height } = paperSize(page);
   function inline(n: Inline, i: number) {
     if (n.type === "break") return <br key={i} />;
-    if (n.type === "media") return <Illustration key={i} node={n} />;
+    if (n.type === "media")
+      return <Illustration mode={format.diagramMode} key={i} node={n} />;
     if (n.type === "math")
       return <Formula key={i} node={n} style={s.inlineMath} />;
     const text = (
@@ -196,7 +244,13 @@ export function Preview({
           return (
             <p
               key={i}
-              className={category === "prompt" ? "prompt" : undefined}
+              className={
+                b.type === "caption"
+                  ? "caption"
+                  : category === "prompt"
+                    ? "prompt"
+                    : undefined
+              }
               style={type(s[b.type === "caption" ? "caption" : category])}
             >
               {b.children.map(inline)}
@@ -223,7 +277,7 @@ export function Preview({
         case "media":
           return (
             <div key={i} className="illustration">
-              <Illustration node={b} />
+              <Illustration mode={format.diagramMode} node={b} />
             </div>
           );
         case "math":
@@ -236,33 +290,48 @@ export function Preview({
           );
         case "rule":
           return <hr key={i} />;
-        case "table":
+        case "table": {
+          const firstBody = b.rows.findIndex(
+            (row) => !row.length || !row.every((cell) => cell.header),
+          );
+          const header =
+            firstBody > 0 &&
+            b.rows
+              .slice(0, firstBody)
+              .every((row, j) =>
+                row.every((c) => j + (c.rowSpan ?? 1) <= firstBody),
+              )
+              ? firstBody
+              : 0;
+          const rows = b.rows.map((row, j) => (
+            <tr key={j}>
+              {row.map((c, k) => {
+                const Tag = c.header ? "th" : "td";
+                return (
+                  <Tag key={k} rowSpan={c.rowSpan} colSpan={c.colSpan}>
+                    {blocks(c.blocks, "table")}
+                  </Tag>
+                );
+              })}
+            </tr>
+          ));
           return (
             <table key={i}>
-              <tbody>
-                {b.rows.map((row, j) => (
-                  <tr key={j}>
-                    {row.map((c, k) => {
-                      const Tag = c.header ? "th" : "td";
-                      return (
-                        <Tag key={k} rowSpan={c.rowSpan} colSpan={c.colSpan}>
-                          {blocks(c.blocks, "table")}
-                        </Tag>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
+              {header > 0 && <thead>{rows.slice(0, header)}</thead>}
+              <tbody>{rows.slice(header)}</tbody>
             </table>
           );
+        }
       }
     });
   }
   return (
     <>
-      <style>{`@page{size:${page.size} ${page.landscape ? "landscape" : "portrait"};margin:${page.margin}mm}`}</style>
+      <style>{`@page{size:${page.size} ${page.landscape ? "landscape" : "portrait"};margin:${paginated ? 0 : page.margin}mm}`}</style>
       <article
-        className="paper"
+        ref={source}
+        className={paginated ? "measure" : "paper"}
+        inert={paginated || undefined}
         style={
           {
             "--sheet": width + "mm",
@@ -274,11 +343,15 @@ export function Preview({
       >
         <h1 style={type(s.title)}>{doc.title}</h1>
         {doc.turns.map((turn) => (
-          <section key={turn.id}>
+          <section
+            key={turn.id}
+            className={turn.pageBreak ? "page-break" : undefined}
+          >
             {blocks(turn.blocks, turn.role === "user" ? "prompt" : "body")}
           </section>
         ))}
       </article>
+      {paginated && <div ref={output} />}
     </>
   );
 }

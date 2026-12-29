@@ -12,11 +12,13 @@ import {
   LoaderCircle,
   CheckCircle2,
 } from "lucide-react";
+import { equationLabel } from "./native-math";
 import { extractDocument } from "./extract";
 import sample from "../tests/fixtures/science.html?raw";
 import {
   type Snapshot,
   selectTurns,
+  paperSize,
   responsePairs,
   destinations,
 } from "./presets";
@@ -26,7 +28,7 @@ import { Preview } from "./preview";
 import { renderDocx } from "./render";
 import { exportGoogle, listFolders, createFolder } from "./google";
 import { appendix, equationSources } from "./equations";
-import type { Block } from "./model";
+import type { Block, ExportDocument } from "./model";
 import "./ui.css";
 import "./editor.css";
 function excerpt(blocks: Block[]): string {
@@ -36,7 +38,7 @@ function excerpt(blocks: Block[]): string {
         case "code":
           return b.text;
         case "math":
-          return b.tex;
+          return equationLabel(b);
         case "list":
           return excerpt(b.items.flat());
         case "quote":
@@ -50,7 +52,11 @@ function excerpt(blocks: Block[]): string {
         default:
           return b.children
             .map((n) =>
-              n.type === "text" ? n.text : n.type === "math" ? n.tex : "",
+              n.type === "text"
+                ? n.text
+                : n.type === "math"
+                  ? equationLabel(n)
+                  : "",
             )
             .join("");
       }
@@ -73,14 +79,18 @@ async function receive(): Promise<Snapshot> {
       type: "snapshot",
       key,
     });
-    if (snapshot) return snapshot;
+    if (snapshot) return { ...snapshot, sourceTab: +id };
   }
   throw Error("No capture");
 }
 const configured = !!chrome.runtime.getManifest().oauth2?.client_id;
 function Editor({ snapshot }: { snapshot: Snapshot }) {
   const { prefs, save, ready, error } = usePrefs();
-  const { doc, focus, selection } = snapshot;
+  const { focus, selection } = snapshot;
+  const [doc, setDoc] = useState(snapshot.doc);
+  const [pageBreaks, setPageBreaks] = useState<string[]>([]);
+  const [layoutNotes, setLayoutNotes] = useState<string[]>([]);
+  const [pages, setPages] = useState(0);
   const responses = useMemo(() => responsePairs(doc), [doc]);
   const all = responses.map(({ response }) => response.id);
   const [ids, pick] = useState(focus ? [focus] : all);
@@ -104,47 +114,99 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
         .querySelector(".choices label:has(:checked)")
         ?.scrollIntoView({ block: "nearest" });
   }, [ready, focus]);
+  async function selectResponses(next: string[]) {
+    if (
+      doc === snapshot.doc &&
+      snapshot.expandKey &&
+      next.some((id) => id !== focus)
+    ) {
+      await task("Loading responses...", async () => {
+        const expanded: ExportDocument | undefined = await chrome.tabs
+          .sendMessage(snapshot.sourceTab!, {
+            type: "expand",
+            key: snapshot.expandKey,
+          })
+          .catch(() => null);
+        if (
+          !expanded ||
+          expanded.turns.length !== doc.turns.length ||
+          expanded.turns.some(
+            (t, i) => t.id !== doc.turns[i].id || t.role !== doc.turns[i].role,
+          )
+        )
+          throw Error(
+            "The chat changed, expired or is too large. Return to ChatGPT and use Choose responses.",
+          );
+        // Preserve the original clicked turn and prompt if the page is still streaming.
+        const captured = new Map(
+          selectTurns(snapshot.doc, focus ? [focus] : [], true).map((turn) => [
+            turn.id,
+            turn,
+          ]),
+        );
+        setDoc({
+          ...doc,
+          turns: expanded.turns.map((t) => captured.get(t.id) ?? t),
+        });
+        pick(next);
+      });
+    } else pick(next);
+  }
   const prompt =
     prompts ?? !(ids.length === 1 ? prefs.omitSingle : prefs.omitAll);
   const selected = useMemo(
     () => ({
       ...doc,
       title: title.trim(),
-      turns: range && selection ? [selection] : selectTurns(doc, ids, prompt),
+      turns:
+        range && selection
+          ? [selection]
+          : selectTurns(
+              doc,
+              ids,
+              prompt,
+              destination === "Google Docs" ? [] : pageBreaks,
+            ),
     }),
-    [range, selection, doc, ids, prompt, title],
+    [range, selection, doc, ids, prompt, title, pageBreaks, destination],
   );
-  const format = prefs.formats[prefs.preset];
+  const preset = prefs.destinationPresets?.[destination] ?? prefs.preset;
+  const activePrefs = { ...prefs, preset };
+  const format = prefs.formats[preset];
+  const sheet = paperSize(format.page);
   const google = destination === "Google Docs",
     word = destination === "Word";
   const sources = useMemo(() => equationSources(selected), [selected]);
-  const preview =
-    destination === "PDF" && sourceList && sources.length
-      ? {
-          ...selected,
-          turns: [
-            ...selected.turns,
-            {
-              id: "source-appendix",
-              role: "assistant" as const,
-              blocks: appendix(sources),
-              warnings: [],
-            },
-          ],
-        }
-      : selected;
+  const preview = useMemo(
+    () =>
+      destination === "PDF" && sourceList && sources.length
+        ? {
+            ...selected,
+            turns: [
+              ...selected.turns,
+              {
+                id: "source-appendix",
+                role: "assistant" as const,
+                blocks: appendix(sources),
+                warnings: [],
+              },
+            ],
+          }
+        : selected,
+    [destination, sourceList, sources, selected],
+  );
   const notes = [
-    ...new Set([...selected.turns.flatMap((t) => t.warnings), ...warnings]),
+    ...new Set([
+      ...selected.turns.flatMap((t) => t.warnings),
+      ...(selected.turns.length ? layoutNotes : []),
+      ...warnings,
+    ]),
   ];
   useEffect(() => {
     const canvas = document.querySelector(".canvas");
     if (!canvas) return;
     const observer = new ResizeObserver(([entry]) => {
-      const width = format.page.landscape
-        ? { A4: 297, Letter: 279.4, Legal: 355.6 }[format.page.size]
-        : format.page.size === "A4"
-          ? 210
-          : 215.9;
+      const width = sheet.width;
       scale(
         Math.min(
           1,
@@ -154,7 +216,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
     });
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [format.page, ready]);
+  }, [sheet.width, ready]);
   useEffect(() => {
     done("");
     fail("");
@@ -272,7 +334,9 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               {!range && (
                 <>
                   <div className="row">
-                    <button onClick={() => pick(all)}>Select all</button>
+                    <button onClick={() => void selectResponses(all)}>
+                      Select all
+                    </button>
                     <button onClick={() => pick([])}>Clear</button>
                   </div>
                   <div className="choices">
@@ -281,7 +345,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                         key={t.id}
                         value={ids.includes(t.id)}
                         onChange={(v) =>
-                          pick(
+                          void selectResponses(
                             v
                               ? [...ids, t.id]
                               : ids.filter((id) => id !== t.id),
@@ -310,7 +374,38 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               )}
             </div>
           </details>
-          <Preset prefs={prefs} save={save} />
+          <Preset prefs={activePrefs} save={save} destination={destination} />
+          {!range && !google && ids.length > 1 && (
+            <details>
+              <summary>
+                Manual page breaks
+                <ChevronDown />
+              </summary>
+              <div className="group">
+                {responses
+                  .filter((p) => ids.includes(p.response.id))
+                  .slice(1)
+                  .map(({ response }) => {
+                    const key = response.id;
+                    return (
+                      <Check
+                        key={key}
+                        value={pageBreaks.includes(key)}
+                        onChange={(v) =>
+                          setPageBreaks(
+                            v
+                              ? [...pageBreaks, key]
+                              : pageBreaks.filter((id) => id !== key),
+                          )
+                        }
+                      >
+                        New page before {excerpt(response.blocks).slice(0, 52)}
+                      </Check>
+                    );
+                  })}
+              </div>
+            </details>
+          )}
           {destination === "PDF" && sources.length > 0 && (
             <Check value={sourceList} onChange={showSources}>
               Include equation source appendix
@@ -415,7 +510,12 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               )}
             </div>
           )}
-          <Settings prefs={prefs} save={save} compact />
+          <Settings
+            prefs={activePrefs}
+            save={save}
+            compact
+            destination={destination}
+          />
           {sources.length > 0 && (
             <button
               onClick={() =>
@@ -500,19 +600,57 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
       </aside>
       <div className="canvas">
         <div className="ui no-print sheetbar">
-          <strong>Document preview</strong>
+          <strong>
+            {destination === "PDF" && selected.turns.length && pages
+              ? pages + (pages === 1 ? " page" : " pages")
+              : "Document preview"}
+          </strong>
           <span>
             {format.page.size} ·{" "}
             {format.page.landscape ? "Landscape" : "Portrait"} ·{" "}
             {Math.round(zoom * 100)}%
           </span>
         </div>
-        <div className="sheet-wrap" style={{ zoom }}>
-          {selected.turns.length ? (
-            <Preview doc={preview} format={format} />
-          ) : (
-            <p className="empty">Select a response to preview it here.</p>
-          )}
+        <div
+          className="sheet-frame"
+          style={
+            destination === "PDF" && selected.turns.length && pages
+              ? {
+                  width: sheet.width * zoom + "mm",
+                  height:
+                    "calc(" +
+                    sheet.height * zoom * pages +
+                    "mm + " +
+                    (pages - 1) * 24 * zoom +
+                    "px)",
+                }
+              : undefined
+          }
+        >
+          <div
+            className="sheet-wrap"
+            style={
+              destination === "PDF" && selected.turns.length
+                ? {
+                    transform: "scale(" + zoom + ")",
+                    transformOrigin: "top left",
+                    width: "max-content",
+                  }
+                : { zoom }
+            }
+          >
+            {selected.turns.length ? (
+              <Preview
+                doc={preview}
+                format={format}
+                paginated={destination === "PDF"}
+                onPages={setPages}
+                onNotes={setLayoutNotes}
+              />
+            ) : (
+              <p className="empty">Select a response to preview it here.</p>
+            )}
+          </div>
         </div>
       </div>
     </main>

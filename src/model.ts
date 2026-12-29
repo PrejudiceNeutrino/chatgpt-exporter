@@ -11,6 +11,7 @@ export type Media = {
   alt: string;
   width?: number;
   height?: number;
+  background?: string;
 };
 export type Inline =
   | {
@@ -46,6 +47,7 @@ export type Block =
   | Media;
 export interface Turn {
   id: string;
+  pageBreak?: boolean;
   role: "assistant" | "user";
   blocks: Block[];
   warnings: string[];
@@ -87,6 +89,9 @@ export interface Typography {
 }
 export type Styles = Record<Category, Typography>;
 export interface Format {
+  diagramMode?: "original" | "print" | "grayscale";
+  minEquationSize?: number;
+  equationFallback?: "image" | "source";
   styles: Styles;
   page: { size: "A4" | "Letter" | "Legal"; landscape: boolean; margin: number };
   webLayout: boolean;

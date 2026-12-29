@@ -1,3 +1,12 @@
+/* Keep the React source available for font/image loading but outside layout. */
+.measure {
+  position: absolute;
+  width: var(--sheet);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
 .paper {
   box-sizing: border-box;
   background: white;
@@ -8,6 +17,29 @@
   overflow-wrap: anywhere;
   box-shadow: 0 8px 36px #0003;
   print-color-adjust: exact;
+}
+.paper.paginated {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.paper .page-sheet {
+  box-sizing: border-box;
+  width: var(--sheet);
+  height: var(--height);
+  padding: var(--margin);
+  background: white;
+  box-shadow: 0 8px 36px #0003;
+}
+.paper .page-sheet + .page-sheet {
+  margin-top: 24px;
+}
+/* Include the outermost content margins in the measured block height. */
+.paper .page-body {
+  display: flow-root;
+}
+.paper .continued {
+  list-style: none;
 }
 .paper :is(h1, h2, h3, h4, h5, h6) {
   break-after: avoid;
@@ -87,6 +119,11 @@
 .paper .katex-display > .katex {
   text-align: inherit;
 }
+/* KaTeX already groups indivisible terms inside .base. Let its top-level
+   relation and operator breakpoints work in oversized display formulae too. */
+.paper .wrap-math .katex-display > .katex {
+  white-space: normal;
+}
 .paper .katex {
   font-size: 1.05em;
 }
@@ -108,8 +145,10 @@
     padding: 0 !important;
     overflow: visible !important;
     zoom: 1 !important;
+    transform: none !important;
   }
-  .no-print {
+  .no-print,
+  .measure {
     display: none !important;
   }
   .paper {
@@ -119,5 +158,16 @@
     padding: 0;
     width: 100%;
     zoom: 1 !important;
+  }
+  /* @page margin is zero. Padding on each sheet supplies the physical margin.
+     Let the page bottom absorb Chrome's mm-to-device-pixel rounding. */
+  .paper .page-sheet {
+    height: auto;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .paper .page-sheet + .page-sheet {
+    margin-top: 0;
+    break-before: page;
   }
 }

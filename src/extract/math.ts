@@ -4,6 +4,35 @@ import type { MathNode } from "../model";
 import { sanitizeMath } from "./markup";
 
 type Warn = (message: string) => void;
+function presentation(xml: string) {
+  const tree = new DOMParser().parseFromString(xml, "application/xml");
+  tree.querySelectorAll("annotation").forEach((n) => n.remove());
+  for (const el of Array.from(
+    tree.querySelectorAll("semantics,mrow"),
+  ).reverse()) {
+    if (!el.attributes.length && el.children.length === 1)
+      el.replaceWith(el.children[0]);
+  }
+  return tree.documentElement.innerHTML.replace(/>\s+</g, "><");
+}
+
+const compatibility = new WeakMap<MathNode, boolean>();
+// Word consumes the captured presentation tree. KaTeX can lay it out for
+// PDF and image export only when the supplied TeX describes that same tree.
+export function useTypesetSource(node: MathNode) {
+  if (!node.tex) return false;
+  if (!node.mathml) return true;
+  const cached = compatibility.get(node);
+  if (cached !== undefined) return cached;
+  const generated = formula(node.tex, node.display, () => {}).mathml;
+  const same =
+    !!generated &&
+    (generated === node.mathml ||
+      presentation(generated) === presentation(node.mathml));
+  compatibility.set(node, same);
+  return same;
+}
+
 export function formula(
   tex: string,
   display: boolean,
@@ -41,7 +70,17 @@ export function formula(
     warn("Some equations could not be parsed. Their source is preserved.");
   if (!tex && mathml)
     warn("An equation has MathML only. Original TeX is unavailable.");
-  return { type: "math", display, tex, mathml: mathml || undefined };
+  const node: MathNode = {
+    type: "math",
+    display,
+    tex,
+    mathml: mathml || undefined,
+  };
+  if (native && mathml && tex && !useTypesetSource(node))
+    warn(
+      "Captured MathML differs from the LaTeX rendering. The document uses the captured notation. Check the equation source before reusing it.",
+    );
+  return node;
 }
 
 export const mathSelector =

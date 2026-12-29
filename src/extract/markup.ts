@@ -6,11 +6,11 @@ const words = (s: string) => new Set(s.split(/\s+/));
 const svgNames = words(
   "svg title desc g defs symbol use path circle ellipse rect polygon polyline line text tspan textPath linearGradient radialGradient stop clipPath mask marker pattern",
 );
-const paint = words(
-  "fill stroke opacity fill-opacity stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit fill-rule clip-rule clip-path stop-color stop-opacity color marker-start marker-mid marker-end font-family font-size font-style font-weight letter-spacing text-anchor dominant-baseline alignment-baseline baseline-shift vector-effect paint-order visibility display",
+export const paint = words(
+  "fill stroke opacity fill-opacity stroke-opacity stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit fill-rule clip-rule clip-path stop-color stop-opacity color marker-start marker-mid marker-end font-family font-size font-style font-weight font-stretch font-variant letter-spacing word-spacing text-anchor dominant-baseline alignment-baseline baseline-shift vector-effect paint-order visibility display mask mask-type text-decoration text-rendering shape-rendering direction writing-mode color-interpolation overflow transform-origin",
 );
 const svgAttrs = words(
-  "id xmlns viewBox width height preserveAspectRatio x y dx dy x1 x2 y1 y2 cx cy r rx ry fx fy points d transform rotate mask maskUnits maskContentUnits gradientUnits gradientTransform spreadMethod offset clipPathUnits refX refY orient markerWidth markerHeight markerUnits startOffset textLength lengthAdjust patternUnits patternContentUnits patternTransform role aria-label",
+  "id xmlns viewBox width height preserveAspectRatio x y dx dy x1 x2 y1 y2 cx cy r rx ry fx fy fr points d transform rotate maskUnits maskContentUnits gradientUnits gradientTransform spreadMethod offset clipPathUnits refX refY orient markerWidth markerHeight markerUnits startOffset textLength lengthAdjust pathLength patternUnits patternContentUnits patternTransform role aria-label",
 );
 const mathNames = words(
   "math semantics annotation mrow mfrac msub msup msubsup msqrt mroot mi mn mo ms mtext mspace merror mtable mtr mtd mstyle mpadded mphantom mover munder munderover menclose mfenced mmultiscripts mprescripts none maligngroup malignmark mlabeledtr",
@@ -21,23 +21,31 @@ const mathAttrs = words(
 const fragment = /^#[a-z0-9_.:-]+$/i;
 function safePaint(value: string) {
   return (
-    (/^[\w #,.()%+'"-]+$/.test(value) &&
-      !/url|var\s*\(|expression/i.test(value)) ||
-    /^url\(\s*["']?#[\w.:-]+["']?\s*\)$/i.test(value)
+    (/^[\w #,.()%+'"/-]+$/.test(value) &&
+      !/url|var\s*\(|expression|\/[/*]/i.test(value)) ||
+    /^url\(\s*(["']?)#[\w.:-]+\1\s*\)(?:\s+(?:#[a-f0-9]+|none|[a-z]+))?$/i.test(
+      value,
+    )
   );
 }
 
+type PaintMap = (node: Element) => Map<string, string>;
 function clean(
-  raw: string,
+  raw: string | Element,
   kind: "svg" | "math",
   warn?: (message: string) => void,
+  computed?: PaintMap,
 ) {
-  if (!raw || /<!DOCTYPE|<!ENTITY/i.test(raw)) return "";
-  const parsed = new DOMParser().parseFromString(raw, "application/xml");
-  const root = parsed.documentElement;
-  if (root.localName !== kind || parsed.querySelector("parsererror")) return "";
+  if (!raw || (typeof raw === "string" && /<!DOCTYPE|<!ENTITY/i.test(raw)))
+    return "";
+  const root =
+    typeof raw === "string"
+      ? new DOMParser().parseFromString(raw, "application/xml").documentElement
+      : raw;
+  if (root.localName !== kind || root.querySelector("parsererror")) return "";
   const isSvg = kind === "svg";
   const ns = isSvg ? svg : math;
+  if (root.namespaceURI && root.namespaceURI !== ns) return "";
   const names = isSvg ? svgNames : mathNames;
   const attrs = isSvg ? svgAttrs : mathAttrs;
   const target = document.implementation.createDocument(ns, kind);
@@ -50,20 +58,38 @@ function clean(
       if (isSvg && name === "href" && fragment.test(value))
         to.setAttribute("href", value);
       else if (item.namespaceURI) continue;
-      else if (isSvg && name === "style") {
-        // Preserve simple inline presentation styles without carrying CSS
-        // selectors, escapes, variables or arbitrary CSS into the export.
-        for (const rule of value.split(";")) {
-          const [key, v] = rule.split(":").map((x) => x.trim());
-          if (paint.has(key) && v && safePaint(v)) to.setAttribute(key, v);
-        }
-      } else if (
+      else if (
         (attrs.has(name) || (isSvg && paint.has(name))) &&
         ((!paint.has(name) &&
           !["mask", "mathcolor", "mathbackground"].includes(name)) ||
           safePaint(value))
       ) {
         to.setAttribute(name, value);
+      }
+    }
+    if (isSvg) {
+      // Inline declarations outrank XML attributes regardless of source order.
+      // Never copy selectors, active CSS, custom properties or external URLs.
+      const applied = new Map<string, string>();
+      for (const rule of (from.getAttribute("style") || "").split(";")) {
+        const colon = rule.indexOf(":");
+        if (colon < 1) continue;
+        const key = rule.slice(0, colon).trim().toLowerCase();
+        const value = rule
+          .slice(colon + 1)
+          .replace(/!important\s*$/i, "")
+          .trim();
+        if (key === "marker")
+          for (const pos of ["start", "mid", "end"])
+            applied.set("marker-" + pos, value);
+        else applied.set(key, value);
+      }
+      if (computed)
+        for (const [key, value] of computed(from)) applied.set(key, value);
+      for (const [key, value] of applied) {
+        if (paint.has(key) && safePaint(value)) to.setAttribute(key, value);
+        if (key === "transform" && /^matrix\([-+e0-9.,\s]+\)$/i.test(value))
+          to.setAttribute(key, value);
       }
     }
     for (const child of from.childNodes) {
@@ -74,6 +100,20 @@ function clean(
         to.append(target.createTextNode(child.textContent ?? ""));
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const el = child as Element;
+        // Styles on live diagrams are already resolved. Keep linked drawings
+        // by unwrapping the anchor, never its navigation behavior.
+        if (isSvg && computed && el.localName === "style") continue;
+        if (
+          isSvg &&
+          el.localName === "a" &&
+          (!el.namespaceURI || el.namespaceURI === svg)
+        ) {
+          const group = target.createElementNS(svg, "g");
+          to.append(group);
+          copy(el, group, depth + 1);
+          group.removeAttribute("href");
+          continue;
+        }
         if (
           !names.has(el.localName) ||
           (el.namespaceURI && el.namespaceURI !== ns)
@@ -102,4 +142,9 @@ function clean(
 
 export const sanitizeSvg = (raw: string, warn?: (message: string) => void) =>
   clean(raw, "svg", warn);
+export const captureSvg = (
+  root: Element,
+  warn: (message: string) => void,
+  computed?: PaintMap,
+) => clean(root, "svg", warn, computed);
 export const sanitizeMath = (raw: string) => clean(raw, "math");

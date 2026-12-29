@@ -27,7 +27,7 @@ function hidden(el: Element) {
   return el.matches(controls) || (el as HTMLElement).style?.display === "none";
 }
 const excluded =
-  'pre,code,nav,aside,form,[hidden],[inert],[role="dialog"],[contenteditable="true"],[data-exporter-ignore]';
+  'pre,code,nav,aside,form,[hidden],[inert],[aria-hidden="true"],[role="dialog"],[contenteditable="true"],[data-exporter-ignore]';
 const actionSelector = 'button,[role="button"]';
 const prose =
   "p,ol,ul,pre,table,math,h1,h2,h3,blockquote,.markdown,.prose,[data-message-content]";
@@ -148,8 +148,7 @@ function connectRows(doc: Document, roots: Element[]) {
           }
           roots.push(answer);
         }
-        const previous = rows.get(answer);
-        if (previous && groups.includes(previous)) break;
+        // The final strip belongs to the answer. Earlier ones may be media controls.
         rows.set(answer, branch);
         break;
       }
@@ -451,8 +450,42 @@ function capture(root: Element, index: number, range?: Range): Turn {
 export function extractDocument(
   doc: Document,
   roots = messageElements(doc),
+  focus?: Element,
 ): ExportDocument {
-  const turns = roots.map((root, index) => capture(root, index));
+  const target = focus ? roots.indexOf(focus) : -1;
+  let start = target;
+  while (start > 0 && messageRole(roots[start - 1]) === "user") start--;
+  const turns = roots.map((root, index): Turn => {
+    if (target < 0 || (index >= start && index <= target))
+      return capture(root, index);
+    // Only the picker needs a snippet. Avoid parsing unrelated equations and
+    // serializing media until the user actually expands the selection.
+    const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let text = "";
+    for (
+      let n = walker.nextNode();
+      n && text.length < 100;
+      n = walker.nextNode()
+    ) {
+      if (
+        !n.parentElement?.closest(
+          controls + ",button,script,[aria-hidden=true]",
+        )
+      )
+        text += (n.textContent ?? "").slice(0, 100);
+    }
+    return {
+      id: messageId(root, index),
+      role: messageRole(root),
+      warnings: [],
+      blocks: [
+        {
+          type: "paragraph",
+          children: [{ type: "text", text: text.slice(0, 100) }],
+        },
+      ],
+    };
+  });
   const used = new Set<string>();
   for (const turn of turns) {
     const original = turn.id;

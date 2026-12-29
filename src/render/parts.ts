@@ -4,6 +4,7 @@ import {
   type Category,
   type Typography,
 } from "../model";
+import { paperSize } from "../presets";
 import { escapeXml as x, office, pkg, wp } from "./xml";
 
 export const contentTypes = `<Types xmlns="${pkg}/content-types">
@@ -17,14 +18,10 @@ ${["document", "styles", "settings", "numbering"].map((file) => `<Override PartN
 </Types>`;
 
 export function dimensions({ page }: Format) {
-  const [w, h] = {
-    A4: [210, 297],
-    Letter: [215.9, 279.4],
-    Legal: [215.9, 355.6],
-  }[page.size];
+  const sheet = paperSize(page);
   const twips = (mm: number) => Math.round((mm * 1440) / 25.4);
-  const width = twips(page.landscape ? h : w),
-    height = twips(page.landscape ? w : h),
+  const width = twips(sheet.width),
+    height = twips(sheet.height),
     margin = twips(page.margin);
   return {
     width: (width - margin * 2) / 15,
@@ -65,6 +62,7 @@ export function styles(format: Format) {
       return `<w:style w:type="paragraph" w:styleId="${id}"${category === "body" ? ' w:default="1"' : ""}>
  <w:name w:val="${name}"/><w:qFormat/><w:pPr>
  ${heading || category === "title" ? "<w:keepNext/>" : ""}
+ <w:widowControl/>
  <w:spacing w:before="${Math.round(t.before * 20)}" w:after="${Math.round(t.after * 20)}" w:line="${Math.round(t.line * 240)}" w:lineRule="auto"/>
  <w:jc w:val="${t.align === "justify" ? "both" : t.align}"/>
  ${heading ? `<w:outlineLvl w:val="${Number(category[1]) - 1}"/>` : ""}

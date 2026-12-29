@@ -7,6 +7,15 @@ import {
   type ExportDocument,
   type Turn,
 } from "./model";
+export function paperSize(page: Format["page"]) {
+  const [width, height] = {
+    A4: [210, 297],
+    Letter: [215.9, 279.4],
+    Legal: [215.9, 355.6],
+  }[page.size];
+  return page.landscape ? { width: height, height: width } : { width, height };
+}
+
 export const names = [
   "Scientific notes",
   "Mathematical derivations",
@@ -109,6 +118,9 @@ export function defaultFormat(index = 0): Format {
     styles,
     page: { size: "A4", landscape: false, margin: compact ? 12 : 19 },
     webLayout: false,
+    minEquationSize: 9,
+    diagramMode: "print",
+    equationFallback: "image",
   };
 }
 export const destinations = ["Google Docs", "Word", "PDF"] as const;
@@ -116,6 +128,7 @@ export type Destination = (typeof destinations)[number];
 export interface Preferences {
   formats: Format[];
   preset: number;
+  destinationPresets?: Partial<Record<Destination, number>>;
   omitSingle: boolean;
   omitAll: boolean;
   copy: "latex" | "image" | "off";
@@ -150,6 +163,19 @@ export function validateFormat(data: unknown): Format {
   )
     throw error;
   const out = defaultFormat();
+  if (f.diagramMode !== undefined) {
+    if (!["original", "print", "grayscale"].includes(f.diagramMode))
+      throw error;
+    out.diagramMode = f.diagramMode;
+  }
+  if (f.minEquationSize !== undefined) {
+    if (!within(f.minEquationSize, 6, 24)) throw error;
+    out.minEquationSize = f.minEquationSize;
+  }
+  if (f.equationFallback !== undefined) {
+    if (!["image", "source"].includes(f.equationFallback)) throw error;
+    out.equationFallback = f.equationFallback;
+  }
   for (const key of categories) {
     const t = f.styles[key];
     if (
@@ -173,6 +199,8 @@ export function validateFormat(data: unknown): Format {
 }
 export interface Snapshot {
   doc: ExportDocument;
+  expandKey?: string;
+  sourceTab?: number;
   focus?: string;
   picker?: boolean;
   selection?: Turn;
@@ -194,13 +222,15 @@ export function selectTurns(
   doc: ExportDocument,
   ids: string[],
   includePrompts: boolean,
+  breaks: string[] = [],
 ) {
   const chosen = new Set(ids);
-  return responsePairs(doc).flatMap(({ response, prompts }) =>
-    chosen.has(response.id)
-      ? includePrompts
-        ? [...prompts, response]
-        : [response]
-      : [],
-  );
+  return responsePairs(doc)
+    .filter(({ response }) => chosen.has(response.id))
+    .flatMap(({ response, prompts }, i) => {
+      const pair = includePrompts ? [...prompts, response] : [response];
+      if (i > 0 && breaks.includes(response.id))
+        pair[0] = { ...pair[0], pageBreak: true };
+      return pair;
+    });
 }

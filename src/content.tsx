@@ -31,7 +31,26 @@ import { equationPng } from "./copy";
 import ui from "./ui.css?inline";
 import dock from "./dock.css?inline";
 const pending = new Map<string, Snapshot>();
+const deferred = new Map<string, { roots: WeakRef<Element>[]; url: string }>();
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
+  if (
+    m.type === "expand" &&
+    sender.url?.startsWith(chrome.runtime.getURL("editor.html"))
+  ) {
+    const entry = deferred.get(m.key);
+    if (!entry || entry.url !== location.href) return respond(null);
+    const now = messageElements(document);
+    if (
+      now.length !== entry.roots.length ||
+      now.some((el, i) => entry.roots[i].deref() !== el)
+    )
+      return respond(null);
+    const doc = extractDocument(document, now);
+    if (new Blob([JSON.stringify(doc)]).size > 56_000_000) return respond(null);
+    deferred.delete(m.key);
+    respond(doc);
+    return;
+  }
   if (
     m.type === "snapshot" &&
     sender.url?.startsWith(chrome.runtime.getURL("editor.html"))
@@ -312,7 +331,7 @@ function App() {
       if (!root && range && !range.isCollapsed && !selection)
         throw Error("Select text within one message or clear the selection.");
       const roots = messageElements(document);
-      const doc = extractDocument(document, roots);
+      const doc = extractDocument(document, manual ? [] : roots, root);
       if (manual && root) doc.turns = [capturePointedAnswer(root)];
       const clicked = root
         ? doc.turns[manual ? 0 : roots.indexOf(root)]
@@ -328,7 +347,20 @@ function App() {
         return;
       }
       const key = crypto.randomUUID();
-      const snapshot = { doc, focus, selection, destination, picker };
+      const snapshot: Snapshot = { doc, focus, selection, destination, picker };
+      if (
+        focus &&
+        !manual &&
+        doc.turns.some((t) => t.role === "assistant" && t.id !== focus)
+      ) {
+        const expandKey = crypto.randomUUID();
+        snapshot.expandKey = expandKey;
+        deferred.set(expandKey, {
+          roots: roots.map((el) => new WeakRef(el)),
+          url: location.href,
+        });
+        window.setTimeout(() => deferred.delete(expandKey), 600000);
+      }
       if (new Blob([JSON.stringify(snapshot)]).size > 56_000_000) {
         if (selection) doc.turns = [selection];
         else if (focus) {

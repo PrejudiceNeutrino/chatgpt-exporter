@@ -6,7 +6,7 @@ Choose Word, review the preview and export a local .docx. In desktop Word click 
 
 - Headings, paragraphs, linked citations, list numbering, tables with merged cells and code are WordprocessingML. List levels beyond nine share the last indentation. Split tables wider than 63 columns.
 - Supported math becomes Office Math Markup Language (OMML), including native [matrices](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.matrix) and [n-ary operators](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.nary). The adapter reads presentation MathML or uses bundled KaTeX with mhchem. It never calls an external conversion service.
-- Unsupported trees, including irregular matrices, ruled partitions and unknown elements, show the entire source with a warning. There can be spacing differences in aligned expressions, labels above reaction arrows and chemistry. Check complex typesetting manually.
+- The converter retains inherited math variants, aligned derivations, bevelled fractions, accents and reaction labels. It estimates available width in the page, list or table cell and can wrap long sums. Unsupported trees such as partitioned matrices use high-resolution images where possible. These pictures preserve appearance and cannot be edited as equations. Choose source in **Equations & diagrams** to prefer literal notation. If a picture cannot be produced, the complete source appears with a warning. There can be spacing differences in aligned expressions, labels above reaction arrows and chemistry. Check complex typesetting manually.
 - The DOCX stores TeX, MathML when available, capture time, title, source URL and selected message IDs in **customXml/item1.xml**. To recover the source, unzip a copy and read each equation's tex or mathml text. Consider the source and metadata when sharing the file. Document cleanup tools and third-party importers may remove this part.
 - Safe SVG has a PNG alternative in the package for compatibility. Embedded raster images stay local. Inaccessible images use a description with a warning.
 
@@ -23,9 +23,10 @@ Run from the project root after dependency installation. Use the CHROME environm
 ```powershell
 node scripts/probe.mjs
 $env:SAVE_WORD_PROBE = '1'
-npm.cmd test -- tests/render.test.ts
+npm.cmd test -- tests/render.test.ts tests/render-corpus.test.ts
 .\scripts\probe-schema.ps1 artifacts\word-fixture.docx
 .\scripts\probe-schema.ps1 artifacts\word-chemistry.docx
+.\scripts\probe-schema.ps1 artifacts\word-corpus.docx
 ```
 
 The last two checks are optional Windows PowerShell checks for systems that permit local scripts and have the Open XML SDK. Pass -Sdk with a compatible assembly path if needed.

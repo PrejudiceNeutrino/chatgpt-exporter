@@ -21,6 +21,7 @@ import {
   names,
   defaultFormat,
   destinations,
+  type Destination,
   validateFormat,
 } from "./presets";
 import { download, type PrefProps } from "./prefs";
@@ -84,13 +85,28 @@ function NumberBox({
     </label>
   );
 }
-export function Preset({ prefs, save }: PrefProps) {
+export function Preset({
+  prefs,
+  save,
+  destination,
+}: PrefProps & { destination?: Destination }) {
   return (
     <label>
       Formatting preset
       <select
         value={prefs.preset}
-        onChange={(e) => save({ preset: +e.target.value })}
+        onChange={(e) =>
+          save(
+            destination
+              ? {
+                  destinationPresets: {
+                    ...prefs.destinationPresets,
+                    [destination]: +e.target.value,
+                  },
+                }
+              : { preset: +e.target.value },
+          )
+        }
       >
         {names.map((n, i) => (
           <option key={n} value={i}>
@@ -125,10 +141,13 @@ export function Settings({
   prefs,
   save,
   compact = false,
-}: PrefProps & { compact?: boolean }) {
+  destination,
+}: PrefProps & { compact?: boolean; destination?: Destination }) {
   const [category, choose] = useState<Category>("body");
   const [status, notify] = useState("");
   const { formats, preset, google } = prefs;
+  const equation = category === "inlineMath" || category === "displayMath";
+  const inline = category === "inlineMath";
   const format = formats[preset],
     { styles, page } = format,
     t = styles[category];
@@ -157,6 +176,38 @@ export function Settings({
             <p>When checked, your prompts stay out of the exported file.</p>
           </fieldset>
           <Preset prefs={prefs} save={save} />
+          <Group title="Destination defaults" icon={<FileCog />}>
+            {destinations.map((d) => (
+              <label key={d}>
+                {d}
+                <select
+                  value={prefs.destinationPresets?.[d] ?? ""}
+                  onChange={(e) =>
+                    save({
+                      destinationPresets: {
+                        ...prefs.destinationPresets,
+                        [d]:
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
+                      },
+                    })
+                  }
+                >
+                  <option value="">Use formatting preset</option>
+                  {names.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <p>
+              Selecting a preset in the editor saves it for that destination.
+              Edits apply wherever that preset is used.
+            </p>
+          </Group>
         </>
       )}
       <Group title="Typography" icon={<Type />}>
@@ -173,17 +224,30 @@ export function Settings({
             ))}
           </select>
         </label>
-        <label>
-          Font family
-          <select
-            value={t.font}
-            onChange={(e) => style({ font: e.target.value })}
-          >
-            {fonts.map((f) => (
-              <option key={f}>{f}</option>
-            ))}
-          </select>
-        </label>
+        {equation ? (
+          <p>
+            {destination === "PDF"
+              ? "PDF uses KaTeX or the browser math font."
+              : destination === "Word"
+                ? "Word uses Cambria Math for editable equations."
+                : destination === "Google Docs"
+                  ? "Google Docs controls converted equation fonts."
+                  : "Word uses Cambria Math. PDF uses KaTeX or the browser math font. Google Docs controls converted equation fonts."}{" "}
+            Symbol weight follows the original notation.
+          </p>
+        ) : (
+          <label>
+            Font family
+            <select
+              value={t.font}
+              onChange={(e) => style({ font: e.target.value })}
+            >
+              {fonts.map((f) => (
+                <option key={f}>{f}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="grid2" key={category + preset}>
           <NumberBox
             label="Size (pt)"
@@ -193,29 +257,33 @@ export function Settings({
             value={t.size}
             change={(size) => style({ size })}
           />
-          <label>
-            Weight
-            <select
-              value={t.weight}
-              onChange={(e) => style({ weight: +e.target.value })}
-            >
-              <option value="400">Regular</option>
-              <option value="700">Bold</option>
-            </select>
-          </label>
-          <label>
-            Alignment
-            <select
-              value={t.align}
-              onChange={(e) =>
-                style({ align: e.target.value as Typography["align"] })
-              }
-            >
-              {["left", "center", "right", "justify"].map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
+          {!equation && (
+            <label>
+              Weight
+              <select
+                value={t.weight}
+                onChange={(e) => style({ weight: +e.target.value })}
+              >
+                <option value="400">Regular</option>
+                <option value="700">Bold</option>
+              </select>
+            </label>
+          )}
+          {!inline && (
+            <label>
+              Alignment
+              <select
+                value={t.align}
+                onChange={(e) =>
+                  style({ align: e.target.value as Typography["align"] })
+                }
+              >
+                {["left", "center", "right", "justify"].map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Text color
             <input
@@ -224,34 +292,86 @@ export function Settings({
               onChange={(e) => style({ color: e.target.value })}
             />
           </label>
-          <NumberBox
-            label="Line spacing"
-            min={1}
-            max={3}
-            step={0.05}
-            value={t.line}
-            change={(line) => style({ line })}
-          />
-          <div />
-          <NumberBox
-            label="Before (pt)"
-            min={0}
-            max={80}
-            value={t.before}
-            change={(before) => style({ before })}
-          />
-          <NumberBox
-            label="After (pt)"
-            min={0}
-            max={80}
-            value={t.after}
-            change={(after) => style({ after })}
-          />
+          {!inline && (
+            <>
+              <NumberBox
+                label="Line spacing"
+                min={1}
+                max={3}
+                step={0.05}
+                value={t.line}
+                change={(line) => style({ line })}
+              />
+              <div />
+              <NumberBox
+                label="Before (pt)"
+                min={0}
+                max={80}
+                value={t.before}
+                change={(before) => style({ before })}
+              />
+              <NumberBox
+                label="After (pt)"
+                min={0}
+                max={80}
+                value={t.after}
+                change={(after) => style({ after })}
+              />
+            </>
+          )}
         </div>
         <p>
           Inline elements follow their paragraph. Rendered equations use
           dedicated math fonts.
         </p>
+      </Group>
+      <Group title="Equations & diagrams" icon={<FileCog />}>
+        <label>
+          Diagram appearance
+          <select
+            value={format.diagramMode ?? "print"}
+            onChange={(e) =>
+              update({ diagramMode: e.target.value as Format["diagramMode"] })
+            }
+          >
+            <option value="print">Print optimized</option>
+            <option value="original">Original colors and background</option>
+            <option value="grayscale">Grayscale</option>
+          </select>
+        </label>
+        <p>
+          Applies to vector diagrams. Check color-coded information before
+          printing in grayscale.
+        </p>
+        <NumberBox
+          label="Minimum equation size (pt)"
+          value={format.minEquationSize ?? 9}
+          min={6}
+          max={24}
+          step={0.5}
+          change={(minEquationSize) => update({ minEquationSize })}
+        />
+        <p>
+          Limits automatic shrinking. Very wide equations may need landscape
+          paper or a smaller margin.
+        </p>
+        {destination !== "PDF" && (
+          <label>
+            Unsupported Word equations
+            <select
+              value={format.equationFallback ?? "image"}
+              onChange={(e) =>
+                update({
+                  equationFallback:
+                    e.target.value === "source" ? "source" : "image",
+                })
+              }
+            >
+              <option value="image">High-resolution image if possible</option>
+              <option value="source">Show original source</option>
+            </select>
+          </label>
+        )}
       </Group>
       <Group title="Page layout" icon={<LayoutTemplate />}>
         <div className="grid2">
@@ -284,12 +404,14 @@ export function Settings({
         >
           Landscape
         </Check>
-        <Check
-          value={format.webLayout}
-          onChange={(webLayout) => update({ webLayout })}
-        >
-          Request Web Layout in Word
-        </Check>
+        {(!destination || destination === "Word") && (
+          <Check
+            value={format.webLayout}
+            onChange={(webLayout) => update({ webLayout })}
+          >
+            Request Web Layout in Word
+          </Check>
+        )}
       </Group>
       {!compact && (
         <Group title="Google Docs" icon={<FileCog />}>

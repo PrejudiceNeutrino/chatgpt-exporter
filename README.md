@@ -2,7 +2,7 @@
 
 A local Manifest V3 extension for scientific conversations on chatgpt.com. Copy an equation on hover, preview selected responses, save an editable Word file or print to PDF. An optional Google Cloud client enables new native Google Docs.
 
-**0.1.2 local preview** · [User guide](docs/USER_GUIDE.md) · [Google setup](docs/GOOGLE.md) · [Verification matrix](docs/COMPATIBILITY.md) · [Architecture](docs/ARCHITECTURE.md)
+**0.2.0 local preview** · [User guide](docs/USER_GUIDE.md) · [Google setup](docs/GOOGLE.md) · [Verification matrix](docs/COMPATIBILITY.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Install in desktop Chrome
 
@@ -25,7 +25,7 @@ npx.cmd playwright install chromium --no-shell
 npm.cmd run e2e
 ```
 
-The check runs TypeScript, ESLint, Vitest and a production build. The browser suites run in fresh Chromium profiles on synthetic content. They regenerate [the Word sample](samples/science.docx) and [the print sample](samples/science.pdf). These files include a catalase example and are intentionally separate from any private chat. The browser tests simulate the final clipboard write, user consent and Google responses. Word Desktop checks are separate. See [Word validation](docs/WORD.md).
+The check runs TypeScript, ESLint, Vitest and a production build. The browser suites run in fresh Chromium profiles on synthetic content. They regenerate [the Word sample](samples/science.docx) and [the print sample](samples/science.pdf). These files include a catalase example and are intentionally separate from any private chat. The browser tests simulate the final clipboard write, user consent and Google responses. The fidelity suite checks Word equations, diagram styling, source conflicts and an actual multi-page PDF. The pagination suite compares preview sheets against Chromium print output. Word Desktop checks are separate. See [Word validation](docs/WORD.md).
 
 After an unconfigured build use `node scripts/archive.mjs` to produce a local ZIP under `release`. The script refuses to distribute an OAuth-configured manifest. Source dependencies are pinned in package-lock.json. The generated extension includes dependency notices.
 

@@ -1,5 +1,5 @@
 import type { Media } from "../model";
-import { sanitizeSvg } from "./markup";
+import { captureSvg, paint, sanitizeSvg } from "./markup";
 
 const maxPixels = 16_000_000;
 const maxBytes = 8_000_000;
@@ -21,37 +21,72 @@ function size(el: Element) {
   };
 }
 
-function vector(el: Element, warn: Warn) {
-  // Capture presentation styles from class-based diagrams without copying
-  // stylesheets. Serialized markup is filtered again by sanitizeSvg.
-  const copy = el.cloneNode(true) as Element;
+function backdrop(el: Element) {
   const view = el.ownerDocument.defaultView;
-  if (view && el.querySelector("style,[class]")) {
-    const all = [el, ...el.querySelectorAll("*")];
-    const targets = [copy, ...copy.querySelectorAll("*")];
-    all.forEach((node, i) => {
-      const css = view.getComputedStyle(node);
-      for (const key of [
-        "fill",
-        "stroke",
-        "stroke-width",
-        "stroke-dasharray",
-        "color",
-        "font-size",
-        "font-family",
-        "text-anchor",
-        "opacity",
-        "stop-color",
-        "stop-opacity",
-        "visibility",
-      ]) {
-        const value = css.getPropertyValue(key);
-        if (value && !value.includes("url("))
-          targets[i].setAttribute(key, value);
-      }
-    });
+  if (!view) return;
+  for (let parent: Element | null = el; parent; parent = parent.parentElement) {
+    const value = view.getComputedStyle(parent).backgroundColor;
+    if (value && !/^(?:transparent|rgba\([^)]*,\s*0\))$/i.test(value))
+      return value;
   }
-  return sanitizeSvg(new XMLSerializer().serializeToString(copy), warn);
+}
+
+// Blink can report fully qualified URLs for same-document paint servers.
+// Convert them to fragments so neither a page URL nor a request escapes.
+function local(value: string, url: string) {
+  if (!value.includes("url(")) return value;
+  const match = /^url\((["']?)([^)"']+)\1\)(.*)$/.exec(value);
+  if (!match) return "";
+  const [path, id] = match[2].split("#");
+  if (!id || (path && path !== url.split("#")[0])) return "";
+  return "url(#" + id + ")" + match[3];
+}
+
+const defaults: Record<string, string> = {
+  opacity: "1",
+  display: "inline",
+  "clip-path": "none",
+  mask: "none",
+  "vector-effect": "none",
+  "alignment-baseline": "auto",
+  "baseline-shift": "0px",
+  overflow: "visible",
+  "transform-origin": "0px 0px",
+  "stop-opacity": "1",
+  "stop-color": "rgb(0, 0, 0)",
+  "mask-type": "luminance",
+};
+function vector(el: Element, warn: Warn) {
+  const view = el.ownerDocument.defaultView;
+  if (!view || !el.isConnected) return captureSvg(el, warn);
+  // Record inherited values at the root and only their changes below it.
+  // Flattening every property on every <defs> child breaks <use> inheritance.
+  const computed = new WeakMap<Element, CSSStyleDeclaration>();
+  return captureSvg(el, warn, (node) => {
+    const css = view.getComputedStyle(node);
+    computed.set(node, css);
+    const parent = node.parentElement && computed.get(node.parentElement);
+    const out = new Map<string, string>();
+    for (const key of paint) {
+      let value = css
+        .getPropertyValue(key === "mask" ? "mask-image" : key)
+        .trim();
+      if (!value || value === "initial" || value === "inherit") continue;
+      if (value === "currentcolor") value = css.color;
+      const baseline = defaults[key] ?? parent?.getPropertyValue(key);
+      if (
+        value === baseline &&
+        !node.hasAttribute(key) &&
+        !node.hasAttribute("style")
+      )
+        continue;
+      value = local(value, node.ownerDocument.URL);
+      if (value) out.set(key, value);
+    }
+    if (node !== el && css.transform?.startsWith("matrix("))
+      out.set("transform", css.transform);
+    return out;
+  });
 }
 
 export function media(el: Element, warn: Warn): Media | undefined {
@@ -116,5 +151,12 @@ export function media(el: Element, warn: Warn): Media | undefined {
     );
     return;
   }
-  return { type: "media", kind, data, alt, ...dims };
+  return {
+    type: "media",
+    kind,
+    data,
+    alt,
+    ...dims,
+    ...(kind === "svg" ? { background: backdrop(el) } : {}),
+  };
 }
