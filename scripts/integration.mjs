@@ -156,7 +156,12 @@ try {
   await page.locator(".katex-display .katex").first().hover();
   await page.waitForTimeout(160);
   await page.screenshot({ path: "artifacts/hover.png" });
-  await click(".copy button");
+  await click('[data-copy="word"]');
+  assert.match(
+    await evaluate("globalThis.copyText"),
+    /^<math xmlns="http:\/\/www.w3.org\/1998\/Math\/MathML"/,
+  );
+  await click('[data-copy="latex"]');
   assert.equal(await evaluate("globalThis.copyText"), catalase);
   await click(".gear");
   await page.screenshot({ path: "artifacts/settings.png" });
@@ -199,7 +204,7 @@ try {
   await click(".gear");
   await page.locator(".katex-display .katex").first().hover();
   await page.waitForTimeout(150);
-  await click(".copy button");
+  await click('[data-copy="image"]');
   for (let i = 0; i < 30 && !(await evaluate("!!globalThis.copyImage")); i++)
     await page.waitForTimeout(100);
   const png = await evaluate("globalThis.copyImage");
@@ -231,6 +236,8 @@ try {
       canvas.height = images[0].height;
       const ctx = canvas.getContext("2d");
       const [a, b] = images.map((im) => {
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(im, 0, 0, canvas.width, canvas.height);
         return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       });
@@ -242,6 +249,39 @@ try {
     difference < 5,
     "Catalase clipboard visual regression: " + difference,
   );
+  // Intercept the copy event before it reaches the system clipboard.
+  await evaluate(`document.execCommand = command => {
+    if(command !== "copy") return false;
+    const clipboardData = new DataTransfer();
+    document.dispatchEvent(new ClipboardEvent("copy",{bubbles:true,cancelable:true,clipboardData}));
+    globalThis.slice = clipboardData.getData("application/x-vnd.google-docs-document-slice-clip+wrapped");
+    return !!globalThis.slice;
+  }`);
+  await page.evaluate(
+    (html) => {
+      const test = document.createElement("article");
+      test.id = "probe";
+      test.innerHTML = html;
+      document.body.prepend(test);
+    },
+    katex.renderToString(String.raw`\frac{1}{\sqrt{x^2}}`, {
+      displayMode: true,
+    }),
+  );
+  await page.locator("#probe .katex").hover();
+  await page.waitForTimeout(120);
+  await click('[data-copy="docs"]');
+  const slice = JSON.parse(
+    JSON.parse(await evaluate("globalThis.slice")).data,
+  ).resolved;
+  assert.deepEqual(
+    slice.dsl_styleslices
+      .find((x) => x.stsl_type === "equation_function")
+      .stsl_styles.filter(Boolean)
+      .map((x) => x.eqfs_c),
+    ["\\frac", "\\sqrt", "\\superscript"],
+  );
+  await page.locator("#probe").evaluate((el) => el.remove());
   console.log("Hover clipboard payloads OK");
   const open = async (action) => {
     const [tab] = await Promise.all([browser.waitForEvent("page"), action()]);

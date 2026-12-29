@@ -107,25 +107,41 @@
   padding: 10px;
   background: #343436;
 }
-.copy {
+.ui.copy {
+  display: flex;
+  gap: 2px;
+  background: #29292b;
+  border: 1px solid #525257;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #0004;
   position: fixed;
   z-index: 2147483646;
   padding: 4px;
 }
-.copy button {
+.copy [role="alert"] {
+  position: absolute;
+  top: 100%;
+  right: 0;
   background: #29292b;
-  border: 1px solid #525257;
-  box-shadow: 0 2px 6px #0003;
+  color: white;
+  padding: 6px;
+  border-radius: 6px;
+}
+.copy button {
+  width: 30px;
+  height: 30px;
   padding: 6px;
   color: #e5e5e9;
-  font-size: 12px;
+}
+.copy button:disabled {
+  opacity: 0.4;
 }
 .copy button:hover {
   background: #404045;
 }
 .copy svg {
-  width: 15px;
-  height: 15px;
+  width: 17px;
+  height: 17px;
 }
 .ui.single {
   display: flex;

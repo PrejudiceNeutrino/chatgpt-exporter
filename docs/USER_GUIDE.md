@@ -12,13 +12,18 @@ Keep the ChatGPT tab open until the preview appears. Export does not start until
 
 ## Copy an equation
 
-Hover over a rendered assistant equation that exposes its TeX, move to the small overlapping-squares button, then click. Paste into the target app. The default is the exact LaTeX expression without enclosing delimiters. An ordinary paste into a document may show plain text.
+Hover over a rendered equation and click an icon, then paste with Ctrl+V.
 
-Under **Settings → Toolbar & equation copy** choose **Rendered image (PNG)** for a visual paste on a white background, **LaTeX source** for editable text, or **Off**. A PNG is a picture. Use Word export for native equations. If a formula is too large, unsupported, or clipboard access is blocked, try source mode or use **Save equation sources** in the preview. Raw delimiters in ordinary text can be exported but do not get a hover control.
+- **W** copies bare MathML for Word.
+- **G** copies an editable Google Docs equation. Use normal paste in Chrome. This uses an undocumented clipboard format and needs no OAuth. Fractions, roots, powers, subscripts, sums, integrals and simple chemical reactions are supported. Styling and spacing can vary. Matrices, cases, aligned arrays, isotope prescripts and labelled reaction arrows may require the PNG or source button. An unsupported copy leaves the previous clipboard intact.
+- **Image** copies a high-resolution transparent PNG.
+- **Code** copies the original LaTeX when available.
+
+Under **Toolbar & equation copy** change the button order or turn hover controls off.
 
 ## Customize
 
-Choose scientific notes, mathematical derivations, academic research, compact reference, or visual explanations. Changes save locally to the current preset. Under **Destination defaults**, choose a starting preset for each export type. Selecting a preset in the editor also saves it for that destination. Editing one preset affects all destinations that use it. In **Typography**, choose a category to see its supported controls. Sizes and paragraph gaps use points. Line spacing is a multiplier. Inline items inherit their paragraph's layout. Math typesetting uses dedicated fonts. Destination applications may substitute fonts.
+Choose Standard, Math-focused, Traditional, Compact or Large print. Each option shows its current body font and size. The selected preset also shows display equation size and page margins. Changes save locally to the current preset. Under **Destination defaults**, choose a starting preset for each export type. Selecting a preset in the editor also saves it for that destination. Editing one preset affects all destinations that use it. In **Typography**, choose a category to see its supported controls. Sizes and paragraph gaps use points. Line spacing is a multiplier. Inline items inherit their paragraph's layout. Math typesetting uses dedicated fonts. Destination applications may substitute fonts.
 
 **Page layout** controls A4, Letter or Legal paper, orientation, margins in millimeters and Word's Web Layout preference. **Manage preset** exports or imports the active preset as JSON. Import replaces just that preset, including its page options. Reset restores the selected preset. The JSON excludes the chat, account information, folder and prompt preferences.
 

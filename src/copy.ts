@@ -1,3 +1,4 @@
+import { copyDocs } from "./docs-clipboard";
 import katex from "katex";
 import "katex/contrib/mhchem";
 import css from "katex/dist/katex.css?inline";
@@ -7,14 +8,19 @@ import type { MathNode } from "./model";
 
 // Render only a freshly typeset equation, never page markup. Keep a generous
 // drawing area and crop to actual ink to include tall radicals and accents.
-export async function equationPng(node: MathNode): Promise<Blob> {
+export async function equationPng(
+  node: MathNode,
+  variant: "export" | "image" = "export",
+): Promise<Blob> {
   const formula = document.createElement("div");
   formula.style.cssText =
     "font:42px serif;display:inline-block;white-space:nowrap;padding:28px;color:black";
   if (!useTypesetSource(node)) {
     const math = nativeMath(node);
     if (
-      !math?.querySelector("mtable[columnlines],mtable[rowlines]") ||
+      !math ||
+      (variant === "export" &&
+        !math.querySelector("mtable[columnlines],mtable[rowlines]")) ||
       math.querySelector("merror,menclose,mlabeledtr,[columnspan],[rowspan]")
     )
       throw Error("No supported image rendering");
@@ -73,12 +79,37 @@ export async function equationPng(node: MathNode): Promise<Blob> {
     throw Error("Equation cannot fit");
   canvas.width = right - left + 25;
   canvas.height = bottom - top + 25;
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (variant === "export") {
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.drawImage(image, 12 - left, 12 - top);
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) =>
       blob ? resolve(blob) : reject(Error("PNG failed")),
     ),
   );
+}
+
+export type CopyKind = "word" | "docs" | "image" | "latex";
+export function copyEquation(node: MathNode, kind: CopyKind) {
+  if (kind === "latex") return navigator.clipboard.writeText(node.tex);
+  if (kind === "docs")
+    return copyDocs(node.mathml ?? "", node.tex || node.mathml || "");
+  if (kind === "word") {
+    if (!node.mathml) throw Error("Missing MathML");
+    const xml = new DOMParser().parseFromString(node.mathml, "application/xml");
+    xml
+      .querySelectorAll("annotation,annotation-xml")
+      .forEach((el) => el.remove());
+    for (const el of xml.querySelectorAll("semantics")) {
+      if (el.firstElementChild) el.replaceWith(el.firstElementChild);
+    }
+    return navigator.clipboard.writeText(
+      new XMLSerializer().serializeToString(xml.documentElement),
+    );
+  }
+  return navigator.clipboard.write([
+    new ClipboardItem({ "image/png": equationPng(node, kind) }),
+  ]);
 }

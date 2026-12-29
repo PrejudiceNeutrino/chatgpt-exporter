@@ -17,12 +17,16 @@ export function paperSize(page: Format["page"]) {
 }
 
 export const names = [
-  "Scientific notes",
-  "Mathematical derivations",
-  "Academic research",
-  "Compact reference",
-  "Visual explanations",
+  "Standard",
+  "Math-focused",
+  "Traditional",
+  "Compact",
+  "Large print",
 ] as const;
+export function presetLabel(format: Format, index: number) {
+  const { font, size } = format.styles.body;
+  return `${names[index]} — ${font}, ${size} pt`;
+}
 export const fonts = [
   "Arial",
   "Calibri",

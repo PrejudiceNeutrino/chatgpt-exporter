@@ -18,7 +18,7 @@ import {
 import {
   fonts,
   labels,
-  names,
+  presetLabel,
   defaultFormat,
   destinations,
   type Destination,
@@ -90,6 +90,7 @@ export function Preset({
   save,
   destination,
 }: PrefProps & { destination?: Destination }) {
+  const { styles, page } = prefs.formats[prefs.preset];
   return (
     <label>
       Formatting preset
@@ -108,12 +109,16 @@ export function Preset({
           )
         }
       >
-        {names.map((n, i) => (
-          <option key={n} value={i}>
-            {n}
+        {prefs.formats.map((format, i) => (
+          <option key={i} value={i}>
+            {presetLabel(format, i)}
           </option>
         ))}
       </select>
+      <small>
+        {styles.displayMath.size} pt display equations · {page.margin} mm
+        margins
+      </small>
     </label>
   );
 }
@@ -195,9 +200,9 @@ export function Settings({
                   }
                 >
                   <option value="">Use formatting preset</option>
-                  {names.map((name, i) => (
-                    <option key={name} value={i}>
-                      {name}
+                  {formats.map((item, i) => (
+                    <option key={i} value={i}>
+                      {presetLabel(item, i)}
                     </option>
                   ))}
                 </select>
@@ -451,7 +456,7 @@ export function Settings({
               new Blob([JSON.stringify(format, null, 2)], {
                 type: "application/json",
               }),
-              names[preset] + ".json",
+              presetLabel(format, preset) + ".json",
             )
           }
         >
@@ -507,15 +512,15 @@ export function Settings({
             </Check>
           ))}
           <label>
-            Copy on equation hover
+            Equation hover toolbar
             <select
               value={prefs.copy}
               onChange={(e) =>
                 save({ copy: e.target.value as typeof prefs.copy })
               }
             >
-              <option value="latex">LaTeX source</option>
-              <option value="image">Rendered image (PNG)</option>
+              <option value="latex">Word, Docs, LaTeX, PNG</option>
+              <option value="image">Word, Docs, PNG, LaTeX</option>
               <option value="off">Off</option>
             </select>
           </label>

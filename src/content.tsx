@@ -1,8 +1,10 @@
+import { UnsupportedEquation } from "./docs-clipboard";
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Check,
-  Copy,
+  CodeXml,
+  Image as ImageIcon,
   GripVertical,
   MessagesSquare,
   Settings as Gear,
@@ -27,7 +29,7 @@ import {
 } from "./presets";
 import { usePrefs } from "./prefs";
 import { Settings } from "./settings";
-import { equationPng } from "./copy";
+import { copyEquation, type CopyKind } from "./copy";
 import ui from "./ui.css?inline";
 import dock from "./dock.css?inline";
 const pending = new Map<string, Snapshot>();
@@ -146,7 +148,7 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
   }, [mode, target]);
   if (!target || mode === "off") return null;
   const node = readMath(target);
-  if (!node?.tex) return null;
+  if (!node) return null;
   const bases = Array.from(
     target.querySelectorAll(".katex-html > :is(.base,.katex-base)"),
     (el) => el.getBoundingClientRect(),
@@ -157,42 +159,66 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
         top: Math.min(...bases.map((b) => b.top)),
       }
     : target.getBoundingClientRect();
-  const title = mode === "image" ? "Copy equation image" : "Copy LaTeX";
+  const tools = {
+    word: ["Copy for Word (editable MathML)", <FileIcon letter="W" />],
+    docs: ["Copy for Google Docs (editable equation)", <FileIcon letter="G" />],
+    image: ["Copy high-resolution transparent PNG", <ImageIcon />],
+    latex: ["Copy LaTeX source", <CodeXml />],
+  } as const;
+  const order: CopyKind[] =
+    mode === "image"
+      ? ["word", "docs", "image", "latex"]
+      : ["word", "docs", "latex", "image"];
+  const beside = rect.right + 138 <= innerWidth;
   return (
     <div
       className="ui copy"
       style={{
-        left: Math.max(
-          4,
-          Math.min(innerWidth - (feedback ? 175 : 44), rect.right + 1),
+        left: Math.max(2, Math.min(innerWidth - 138, rect.right + 1)),
+        top: Math.max(
+          2,
+          Math.min(innerHeight - 40, rect.top - (beside ? 16 : 40)),
         ),
-        top: Math.max(1, rect.top - 22),
       }}
       onPointerEnter={() => {
         clearTimeout(timer.current);
         timer.current = 0;
       }}
     >
-      <button
-        title={title}
-        aria-label={title}
-        onClick={async (e) => {
-          if (!e.isTrusted) return;
-          try {
-            if (mode === "image")
-              await navigator.clipboard.write([
-                new ClipboardItem({ "image/png": equationPng(node) }),
-              ]);
-            else await navigator.clipboard.writeText(node.tex);
-            say("Copied");
-          } catch {
-            say(mode === "image" ? "Image failed · try LaTeX" : "Copy failed");
-          }
-        }}
-      >
-        {feedback === "Copied" ? <Check /> : <Copy />}
-        {feedback}
-      </button>
+      {order.map((kind) => {
+        const [title, icon] = tools[kind];
+        const disabled =
+          kind === "latex" ? !node.tex : kind === "word" && !node.mathml;
+        return (
+          <button
+            key={kind}
+            data-copy={kind}
+            disabled={disabled}
+            title={disabled ? title + " unavailable" : title}
+            aria-label={title}
+            onClick={async (e) => {
+              if (!e.isTrusted) return;
+              say("");
+              try {
+                await copyEquation(node, kind);
+                say(kind);
+              } catch (err) {
+                say(
+                  err instanceof UnsupportedEquation ? "unsupported" : "failed",
+                );
+              }
+            }}
+          >
+            {feedback === kind ? <Check /> : icon}
+          </button>
+        );
+      })}
+      {feedback === "unsupported" && (
+        <span role="alert">Unsupported in Docs. Choose PNG or LaTeX.</span>
+      )}
+      {feedback === "failed" && (
+        <span role="alert">Copy failed. Try another format.</span>
+      )}
     </div>
   );
 }
