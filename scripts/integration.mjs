@@ -635,6 +635,65 @@ try {
   assert.match(await clipped.locator(".paper").innerText(), /Clipped reply/);
   await clipped.close();
   await page.bringToFront();
+  // The last turn can finish by changing visibility without adding a node.
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML = `
+    <article data-turn="assistant"><p>Older reply</p></article>
+    <article data-turn="user">Latest question</article>
+    <article aria-hidden="true"><div data-message-author-role="assistant"><p>Newest reply</p></div>
+    <div><button aria-label="Copy response">Copy</button><button>Share</button></div></article>`;
+  });
+  await page.locator('main [data-exporter-response="1"]').waitFor();
+  await page.waitForTimeout(450);
+  await page
+    .locator("article:last-child")
+    .evaluate((el) => el.removeAttribute("aria-hidden"));
+  const latest = page.locator('[data-exporter-response="2"]');
+  await latest.waitFor();
+  assert.equal(await latest.locator("button").count(), 3);
+  await page
+    .locator("article:last-child")
+    .evaluate((el) => (el.style.opacity = "0"));
+  await page.locator('body > [data-exporter-response="2"]').waitFor();
+  const latestTab = await open(() =>
+    latest.getByRole("button", { name: "Export this response to PDF" }).click(),
+  );
+  const latestText = await latestTab.locator(".paper").innerText();
+  assert.match(latestText, /Newest reply/);
+  assert.doesNotMatch(latestText, /Older reply|Latest question/);
+  await latestTab.close();
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML = [1, 2, 3, 4]
+      .map(
+        (n) =>
+          '<article style="padding-top:85vh"><div>' +
+          (n === 2 ? "<p>Sample 2</p>" : "<span>Sample " + n + "</span>") +
+          '</div><div><button data-testid="copy-turn-action-button">Copy</button><button>Share</button></div></article>',
+      )
+      .join("");
+  });
+  for (const n of [4, 3, 2, 1]) {
+    await page
+      .locator("article")
+      .nth(n - 1)
+      .locator("button")
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const controls = page.locator(
+      '[data-exporter-response="' + n + '"] button',
+    );
+    await controls.last().waitFor();
+    assert.equal(await controls.count(), 3);
+    const sample = await open(() => controls.last().click());
+    assert.deepEqual(
+      (await sample.locator(".paper").innerText()).match(/Sample \d/g),
+      ["Sample " + n],
+    );
+    await sample.close();
+    await page.bringToFront();
+  }
+  await page.bringToFront();
   await page.evaluate(() => {
     document.querySelector("main").innerHTML =
       "<div><p>First sentence</p><p>Second sentence</p></div>";

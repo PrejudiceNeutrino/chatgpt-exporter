@@ -451,13 +451,21 @@ function App() {
     const mounted = new Map<Element, HTMLElement>();
     const floating = new Set<Element>();
     let frame = 0;
+    const sizes = new ResizeObserver(() => schedulePosition());
     function positionButtons() {
       frame = 0;
       for (const [answer, anchor] of mounted) {
+        if (!anchor.isConnected || !answer.isConnected) continue;
         const strip = actionRow(answer);
         const control = strip?.querySelector('button,[role="button"]');
         const line = control?.getBoundingClientRect();
-        const bounds = answer.getBoundingClientRect();
+        const box = answer.getBoundingClientRect();
+        // A display:contents wrapper has no box of its own.
+        const bounds = box.width
+          ? box
+          : (answer
+              .querySelector(".markdown,.prose,p")
+              ?.getBoundingClientRect() ?? box);
         const y = line?.height
           ? line.top + line.height / 2
           : bounds.bottom + 18;
@@ -465,15 +473,17 @@ function App() {
           const button = anchor.shadowRoot?.querySelector("button:last-child");
           if (!button || y < 0 || y > innerHeight) continue;
           const rect = button.getBoundingClientRect();
-          // A button just outside the viewport can scroll into view normally.
-          if (
-            rect.height &&
-            (rect.top + rect.height / 2 < 0 ||
-              rect.top + rect.height / 2 >= innerHeight)
-          )
+          const center = rect.top + rect.height / 2;
+          const nearStrip = !line?.height || Math.abs(center - y) < 95;
+          if (nearStrip && rect.height && (center < 0 || center >= innerHeight))
             continue;
           if (
+            nearStrip &&
             rect.width &&
+            anchor.checkVisibility({
+              checkOpacity: true,
+              checkVisibilityCSS: true,
+            }) &&
             document
               .elementsFromPoint(
                 rect.left + rect.width / 2,
@@ -505,9 +515,9 @@ function App() {
     const schedulePosition = () => {
       if (!frame) frame = requestAnimationFrame(positionButtons);
     };
-    let queued = false;
+    let queued = 0;
     const scan = () => {
-      queued = false;
+      queued = 0;
       const answers = new Set(
         messageElements(document).filter(
           (el) => messageRole(el) === "assistant",
@@ -515,6 +525,8 @@ function App() {
       );
       for (const [el, anchor] of mounted) {
         if (answers.has(el)) continue;
+        sizes.unobserve(el);
+        sizes.unobserve(anchor);
         anchor.remove();
         floating.delete(el);
         mounted.delete(el);
@@ -552,6 +564,8 @@ function App() {
               ))}
             </>,
           );
+          sizes.observe(el);
+          sizes.observe(anchor);
           mounted.set(el, anchor);
         }
         anchor.dataset.exporterResponse = String(++ordinal);
@@ -568,12 +582,22 @@ function App() {
       }
       schedulePosition();
     };
-    const observer = new MutationObserver(() => {
-      if (!queued) {
-        queued = true;
-        window.setTimeout(scan, 300);
-      }
+    const rescan = () => {
+      if (!queued) queued = window.setTimeout(scan, 150);
+    };
+    const observer = new MutationObserver((records) => {
+      if (
+        queued ||
+        records.every(
+          (record) =>
+            record.target instanceof Element &&
+            record.target.closest("[data-exporter-ignore]"),
+        )
+      )
+        return;
+      rescan();
     });
+    window.addEventListener("scrollend", rescan, true);
     scan();
     window.addEventListener("scroll", schedulePosition, true);
     window.addEventListener("resize", schedulePosition);
@@ -585,12 +609,21 @@ function App() {
         "data-turn",
         "data-testid",
         "aria-label",
+        "aria-hidden",
+        "class",
+        "style",
+        "data-role",
+        "data-message-content",
+        "data-turn-id",
         "hidden",
         "inert",
       ],
     });
     return () => {
       observer.disconnect();
+      window.removeEventListener("scrollend", rescan, true);
+      sizes.disconnect();
+      clearTimeout(queued);
       window.removeEventListener("scroll", schedulePosition, true);
       window.removeEventListener("resize", schedulePosition);
       cancelAnimationFrame(frame);

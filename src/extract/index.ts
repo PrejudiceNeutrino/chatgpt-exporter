@@ -86,6 +86,9 @@ function responseRows(doc: Document) {
 function connectRows(doc: Document, roots: Element[]) {
   const groups = responseRows(doc);
   for (const row of groups) {
+    const explicitFooter = row.querySelector(
+      '[data-testid*="copy-turn"],[aria-label="Copy response" i]',
+    );
     let branch = row;
     while (branch.parentElement) {
       const parent = branch.parentElement;
@@ -93,6 +96,14 @@ function connectRows(doc: Document, roots: Element[]) {
       let content = branch.previousElementSibling;
       while (
         content &&
+        !(
+          explicitFooter &&
+          !parent.querySelector(prose + "," + message) &&
+          content.matches("div,section") &&
+          !content.closest(excluded) &&
+          !content.querySelector(actionSelector) &&
+          content.textContent?.trim()
+        ) &&
         !content.matches(prose + "," + message) &&
         !content.querySelector(prose + "," + message)
       )
