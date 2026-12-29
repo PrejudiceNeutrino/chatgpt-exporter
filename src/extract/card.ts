@@ -53,11 +53,11 @@ const properties = [
 
 export function captureCard(el: Element): PrintCard | undefined {
   if (
-    !el.matches("div,section,figure,article,pre") ||
+    !el.matches("div,section,figure,article") ||
     el.matches(".markdown,.prose") ||
     el.parentElement?.closest("pre,table") ||
     el.querySelector(
-      "textarea,form,iframe,video,table,li,[data-message-author-role],[data-exporter-ignore]",
+      "pre,textarea,form,iframe,video,table,li,[data-message-author-role],[data-exporter-ignore]",
     )
   )
     return;
@@ -75,11 +75,7 @@ export function captureCard(el: Element): PrintCard | undefined {
     css.backgroundColor !== "transparent";
   const frame =
     parseFloat(css.borderTopWidth) > 0 || parseFloat(css.borderRadius) > 0;
-  if (!(
-    (frame && (painted || parseFloat(css.borderTopWidth) > 0)) ||
-    (painted && el.matches("pre"))
-  ))
-    return;
+  if (!frame || (!painted && !parseFloat(css.borderTopWidth))) return;
   if (
     el.querySelectorAll("*").length > 1000 ||
     el.scrollWidth > el.clientWidth + 2 ||

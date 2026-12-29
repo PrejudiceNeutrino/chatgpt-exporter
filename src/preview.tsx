@@ -115,12 +115,14 @@ export function Preview({
   doc,
   format,
   paginated = false,
+  loadedImages,
   onPages,
   onNotes,
 }: {
   doc: ExportDocument;
   format: Format;
   paginated?: boolean;
+  loadedImages?: ReadonlySet<string>;
   onPages?: (pages: number) => void;
   onNotes?: (notes: string[]) => void;
 }) {
@@ -186,7 +188,7 @@ export function Preview({
     return () => {
       cancelled = true;
     };
-  }, [doc, format, paginated, onPages, onNotes]);
+  }, [doc, format, paginated, onPages, onNotes, loadedImages]);
   const { styles: s, page } = format;
   const { width, height } = paperSize(page);
   function inline(n: Inline, i: number) {
@@ -195,6 +197,17 @@ export function Preview({
       return <Illustration mode={format.diagramMode} key={i} node={n} />;
     if (n.type === "math")
       return <Formula key={i} node={n} style={s.inlineMath} />;
+    if (paginated && n.pdfImage && loadedImages?.has(n.pdfImage)) {
+      return (
+        <img
+          key={i}
+          className="pdf-linked-image"
+          referrerPolicy="no-referrer"
+          src={n.pdfImage}
+          alt={n.text}
+        />
+      );
+    }
     const text = (
       <span
         key={i}
@@ -318,7 +331,11 @@ export function Preview({
         }
         case "code":
           return (
-            <pre key={i} style={type(s.code)}>
+            <pre
+              key={i}
+              data-language={b.language || "Plain text"}
+              style={type(s.code)}
+            >
               {b.text}
             </pre>
           );

@@ -241,6 +241,7 @@ function styled(el: Element, style: InlineStyle) {
 }
 function capture(root: Element, index: number, range?: Range): Turn {
   const warnings = new Set<string>();
+  const pdfImages = new Set<string>();
   const warn = (value: string) => {
     warnings.add(value);
   };
@@ -349,7 +350,27 @@ function capture(root: Element, index: number, range?: Range): Turn {
         return;
       }
       if (el.matches("svg,img,canvas,iframe,video,object,embed")) {
-        const visual = media(el, warn);
+        let pdfImage: string | undefined;
+        if (el instanceof HTMLImageElement) {
+          const { width, height } = el.getBoundingClientRect();
+          const tiny = width > 0 && height > 0 && width <= 32 && height <= 32;
+          if (
+            (tiny && (el.closest("a,button," + citation) || !el.alt)) ||
+            (!el.alt && /favicon/i.test(el.currentSrc || el.src))
+          )
+            return;
+          if (
+            el.complete &&
+            el.naturalWidth &&
+            /^https:\/\//i.test(el.currentSrc) &&
+            el.currentSrc.length < 16384
+          ) {
+            const url = new URL(el.currentSrc);
+            if (!url.username && !url.password) pdfImage = url.href;
+          }
+        }
+        const visual = media(el, pdfImage ? () => {} : warn);
+        if (!visual && pdfImage) pdfImages.add(pdfImage);
         if (visual) append(visual);
         else
           append({
@@ -360,6 +381,7 @@ function capture(root: Element, index: number, range?: Range): Turn {
                 el.getAttribute("title") ||
                 el.localName) +
               " unavailable]",
+            ...(pdfImage ? { pdfImage } : {}),
             italic: true,
           });
         return;
@@ -371,6 +393,30 @@ function capture(root: Element, index: number, range?: Range): Turn {
         )
       ) {
         flush();
+        // Some chat layouts put the language and toolbar outside the pre.
+        const pre = el.matches("pre") ? el : el.querySelector("pre");
+        if (
+          pre &&
+          pre !== el &&
+          !el.querySelector("p,ul,ol,table,figure,img,h1,h2,h3") &&
+          el.querySelectorAll("pre").length === 1
+        ) {
+          const header = Array.from(el.children).find(
+            (child) =>
+              !child.contains(pre) &&
+              child !== pre &&
+              child.querySelector("button"),
+          );
+          if (header && el.children.length === 2 && includes(pre)) {
+            const label = selectedText(header).trim();
+            if (/^[\w+#.-][\w +#.-]{0,31}$/.test(label)) {
+              visit(pre, style);
+              const block = blocks.at(-1);
+              if (block?.type === "code") block.language ??= label;
+              return;
+            }
+          }
+        }
         const startIndex = blocks.length;
         const card =
           !range && !insideCard && role === "assistant"
@@ -455,7 +501,13 @@ function capture(root: Element, index: number, range?: Range): Turn {
     return blocks;
   }
   const blocks = parse(root);
-  return { id: messageId(root, index), role, blocks, warnings: [...warnings] };
+  return {
+    id: messageId(root, index),
+    role,
+    blocks,
+    warnings: [...warnings],
+    ...(pdfImages.size ? { pdfImages: [...pdfImages] } : {}),
+  };
 }
 export function extractDocument(
   doc: Document,

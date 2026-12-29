@@ -38,6 +38,7 @@ const layout =
   " body {background:#151517;color:white;font:17px/1.5 Segoe UI}main{max-width:750px;margin:30px auto}article{margin:40px 0} a{color:#88bfff} [data-message-author-role=user]{color:#aaa}</style>";
 let editor;
 const requests = [];
+let remoteLoads = 0;
 try {
   await browser.route("https://**/*", (route) => {
     const url = new URL(route.request().url());
@@ -64,6 +65,13 @@ try {
       /^\/fonts\/KaTeX_[\w-]+\.woff2$/.test(url.pathname)
     )
       return route.fulfill({ path: "node_modules/katex/dist" + url.pathname });
+    if (url.href === "https://image.example/sample.png") {
+      remoteLoads++;
+      return route.fulfill({
+        path: "tests/fixtures/catalase.png",
+        contentType: "image/png",
+      });
+    }
     requests.push(url.href);
     return route.abort();
   });
@@ -539,6 +547,42 @@ try {
       ),
   );
   assert.ok(await sample.getByText("Landscape", { exact: true }).count());
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML = `<article data-turn="assistant">
+    <div style="background:#333;border-radius:20px;padding:12px"><div>Plain text<button>Copy</button></div><pre><code>application/x-vnd.google-docs-document-slice-clip+wrapped</code></pre></div>
+    <a href="https://image.example"><img width="14" height="14" alt="" src="https://image.example/sample.png">Example</a>
+    <img width="400" alt="External illustration" src="https://image.example/sample.png"></article>`;
+  });
+  await page
+    .locator('img[alt="External illustration"]')
+    .evaluate((img) => img.decode());
+  const linked = await open(() =>
+    page.locator('article .single button[aria-label$="PDF"]').click(),
+  );
+  const code = linked.locator(".paper pre");
+  await code.waitFor();
+  assert.equal(await code.getAttribute("data-language"), "Plain text");
+  assert.doesNotMatch(
+    await linked.locator(".paper").innerText(),
+    /img unavailable/,
+  );
+  const initialLoads = remoteLoads;
+  await linked.getByText("Load linked images (1)").click();
+  await linked
+    .locator(".paper .pdf-linked-image")
+    .evaluate((img) => img.decode());
+  assert.ok(remoteLoads > initialLoads);
+  assert.doesNotMatch(
+    await linked.locator(".paper").innerText(),
+    /unavailable/,
+  );
+  await linked.pdf({
+    path: "artifacts/code-and-image.pdf",
+    preferCSSPageSize: true,
+    printBackground: true,
+  });
+  await linked.close();
   await page.bringToFront();
   // An unmarked answer with an embedded control group and a clipped native strip.
   await page.evaluate(() => {

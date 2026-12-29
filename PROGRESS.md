@@ -24,3 +24,5 @@
 
 0.2.3 adds Word MathML, native Google Docs slices, transparent PNG and LaTeX hover actions. Verified 257 tests, four packaged browser suites and 53 archive files. Live Google Docs paste and edit checks are recorded in docs/COMPATIBILITY.md. Clipboard copying requires no OAuth or Docs content script. No test document identifiers or raw clipboard records are bundled.
 0.2.4 preserves supported framed cards in PDF and adds Print original reply from the single-response PDF editor. Verified 257 tests, four browser suites, a rendered two-column PDF card and archive. Emulated print media isolated the intended answer and kept a clickable image visible. The native dialog and live ChatGPT image provider remain unverified.
+
+0.2.5 adds dedicated print code blocks, omits decorative favicons and lets users load eligible linked images for PDF. All 257 tests, four browser suites and ZIP verification passed. Inspected rendered synthetic cross-origin image and selectable code in the generated PDF. Specific live image hosts remain unverified.

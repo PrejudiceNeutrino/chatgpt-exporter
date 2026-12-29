@@ -30,7 +30,7 @@ const manifest = {
   ],
   content_security_policy: {
     extension_pages:
-      "script-src 'self'; object-src 'none'; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://docs.googleapis.com; base-uri 'none'",
+      "script-src 'self'; object-src 'none'; img-src 'self' data: blob: https:; connect-src 'self' https://www.googleapis.com https://docs.googleapis.com; base-uri 'none'",
   },
 };
 if (GOOGLE_CLIENT_ID) {

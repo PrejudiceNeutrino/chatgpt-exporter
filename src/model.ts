@@ -22,6 +22,7 @@ export type Inline =
       strike?: boolean;
       underline?: boolean;
       code?: boolean;
+      pdfImage?: string;
       href?: string;
       citation?: boolean;
       script?: "sub" | "sup";
@@ -49,6 +50,7 @@ export type Block = { pdfCard?: import("./extract/card").PrintCard } & (
 export interface Turn {
   id: string;
   pageBreak?: boolean;
+  pdfImages?: string[];
   role: "assistant" | "user";
   blocks: Block[];
   warnings: string[];

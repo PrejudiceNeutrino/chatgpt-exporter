@@ -195,9 +195,40 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
         : selected,
     [destination, sourceList, sources, selected],
   );
+  const [loadedImages, setLoadedImages] = useState<Set<string>>(
+    () => new Set(),
+  );
+  const pdfImages = [
+    ...new Set(selected.turns.flatMap((t) => t.pdfImages ?? [])),
+  ];
+  const missing = pdfImages.filter((url) => !loadedImages.has(url));
+  async function loadImages() {
+    await task("Loading linked images...", async () => {
+      const loaded = new Set(loadedImages);
+      for (const url of missing) {
+        const img = new Image();
+        img.referrerPolicy = "no-referrer";
+        img.src = url;
+        try {
+          await img.decode();
+          if (img.naturalWidth) loaded.add(url);
+        } catch {
+          /* A failed load leaves its existing placeholder in place. */
+        }
+      }
+      setLoadedImages(loaded);
+      if (missing.some((url) => !loaded.has(url)))
+        throw Error(
+          "Some sites declined the image request. Try Print original reply for a single response.",
+        );
+    });
+  }
   const notes = [
     ...new Set([
       ...selected.turns.flatMap((t) => t.warnings),
+      ...(destination !== "PDF" && pdfImages.length
+        ? ["Some linked images are unavailable in this format."]
+        : []),
       ...(selected.turns.length ? layoutNotes : []),
       ...warnings,
     ]),
@@ -405,6 +436,25 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                   })}
               </div>
             </details>
+          )}
+          {destination === "PDF" && missing.length > 0 && (
+            <div className="stack">
+              <button
+                type="button"
+                className="secondary"
+                disabled={!!progress}
+                onClick={loadImages}
+              >
+                Load linked images ({missing.length})
+              </button>
+              <p style={{ overflowWrap: "anywhere" }}>
+                Requests missing images from{" "}
+                {[...new Set(missing.map((url) => new URL(url).hostname))].join(
+                  ", ",
+                )}{" "}
+                for this PDF.
+              </p>
+            </div>
           )}
           {destination === "PDF" &&
             snapshot.printKey &&
@@ -679,6 +729,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
           >
             {selected.turns.length ? (
               <Preview
+                loadedImages={loadedImages}
                 doc={preview}
                 format={format}
                 paginated={destination === "PDF"}

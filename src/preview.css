@@ -188,3 +188,31 @@
 .paper .chat-card img {
   max-height: none;
 }
+
+.paper .pdf-linked-image {
+  display: block;
+  margin: 10pt auto;
+  border-radius: 6pt;
+}
+.paper pre[data-language] {
+  background: #f6f8fb;
+  border: 1px solid #ced7e2;
+  border-radius: 8pt;
+  padding: 0 12pt 10pt;
+  text-align: left;
+  tab-size: 4;
+  overflow-wrap: anywhere;
+}
+.paper pre[data-language]::before {
+  content: attr(data-language);
+  display: block;
+  background: #e8eef5;
+  color: #344b62;
+  font:
+    600 9pt/1.35 "Segoe UI",
+    sans-serif;
+  margin: 0 -12pt 9pt;
+  padding: 6pt 12pt;
+  border-radius: 8pt 8pt 0 0;
+  border-bottom: 1px solid #d6dfea;
+}
