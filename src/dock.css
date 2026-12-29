@@ -2,26 +2,26 @@
   position: fixed;
   z-index: 2147483645;
   display: flex;
-  gap: 3px;
+  gap: 3.8px;
   align-items: center;
   border: 1px solid #ffffff0e;
   background: var(--bg);
-  padding: 4px 5px;
-  border-radius: 9px;
+  padding: 5px 6px;
+  border-radius: 11px;
   box-shadow: 0 4px 18px #0002;
   width: max-content;
 }
 .dock > button {
-  padding: 3px;
-  border-radius: 5px;
+  padding: 3.5px;
+  border-radius: 6px;
   color: #b3b3b7;
   position: relative;
-  height: 20px;
-  width: 20px;
+  height: 24px;
+  width: 24px;
 }
 .dock > button svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   stroke-width: 2.25;
 }
 .dock .gear svg {
@@ -34,7 +34,7 @@
   stroke-width: 0.75;
 }
 .sep {
-  height: 14px;
+  height: 17px;
   width: 1px;
   background: #bababe;
   margin: 0 2px;
@@ -42,7 +42,7 @@
 .dock .handle {
   cursor: grab;
   touch-action: none;
-  width: 14px;
+  width: 17px;
   padding: 0;
 }
 .dock .handle:active {

@@ -9,3 +9,5 @@
 - Pending external gate is account-authorized verification in docs/GOOGLE.md. Do not mark Google equation editability verified from MIME type or equation counts alone. Additional review should cover the current live ChatGPT DOM on the user's own profile.
 - User requested finishing the offline build and leaving live Google verification pending. The 0.1.0 build passed 44 tests, lint, type check, both packaged Chromium suites, Office schema validation and visual checks of both sample formats. The offline archive matches all 72 files in dist. Detailed evidence and limits are in docs/COMPATIBILITY.md. No credentials supplied or bundled.
 0.1.1 adds alternate message detection, highlighted plain text fallback, per-response destination icons and a 149 by 30 floating toolbar. 46 tests and both synthetic browser suites passed. User live layout needs confirmation after Chrome reload.
+
+0.1.2 increases the floating toolbar to 179 × 36 CSS pixels. Chromium verified the dimensions. All 46 tests, both browser suites and archive verification passed.

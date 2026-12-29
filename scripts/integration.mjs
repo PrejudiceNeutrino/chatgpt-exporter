@@ -122,7 +122,7 @@ try {
       const bar = this.querySelector(".dock");
       return [bar.offsetWidth, bar.offsetHeight];
     }),
-    [149, 30],
+    [179, 36],
   );
   await page.screenshot({ path: "artifacts/toolbar.png" });
   const scope = contexts.find(

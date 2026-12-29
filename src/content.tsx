@@ -187,12 +187,13 @@ function App() {
   const [pos, position] = useState<{ x: number; y: number }>();
   const [viewport, resize] = useState([innerWidth, innerHeight]);
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
-  const width = 80 + prefs.visible.length * 23;
+  const width = Math.round(95.4 + prefs.visible.length * 27.8);
+  const height = 36;
   const x = Math.max(
     6,
     Math.min(pos?.x ?? viewport[0] - width - 22, viewport[0] - width - 9),
   );
-  const y = Math.max(6, Math.min(pos?.y ?? 68, viewport[1] - 39));
+  const y = Math.max(6, Math.min(pos?.y ?? 68, viewport[1] - height - 9));
   const above = y > viewport[1] / 2;
   const side =
     x + width / 2 > viewport[0] / 2
@@ -203,7 +204,7 @@ function App() {
             viewport[0] - x - Math.min(370, viewport[0] - 24) - 12,
           ),
         };
-  const offset = above ? { bottom: 35 } : { top: 35 };
+  const offset = above ? { bottom: height + 5 } : { top: height + 5 };
   useEffect(() => {
     const scale = () => resize([innerWidth, innerHeight]);
     const check = () => mark(!!window.getSelection()?.toString().trim());
@@ -344,7 +345,7 @@ function App() {
   }, []);
   if (!ready && !error) return null;
   const tip = (text: string) => (
-    <span className="tip" style={above ? { bottom: 27 } : { top: 27 }}>
+    <span className="tip" style={above ? { bottom: 31 } : { top: 31 }}>
       {text}
     </span>
   );
@@ -429,7 +430,7 @@ function App() {
             style={{
               ...offset,
               ...side,
-              maxHeight: (above ? y : viewport[1] - y - 30) - 16,
+              maxHeight: (above ? y : viewport[1] - y - height) - 16,
             }}
           >
             <div className="top row">

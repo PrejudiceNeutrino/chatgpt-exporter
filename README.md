@@ -2,7 +2,7 @@
 
 A local Manifest V3 extension for scientific conversations on chatgpt.com. Copy an equation on hover, preview selected responses, save an editable Word file or print to PDF. An optional Google Cloud client enables new native Google Docs.
 
-**0.1.0 local preview** · [User guide](docs/USER_GUIDE.md) · [Google setup](docs/GOOGLE.md) · [Verification matrix](docs/COMPATIBILITY.md) · [Architecture](docs/ARCHITECTURE.md)
+**0.1.2 local preview** · [User guide](docs/USER_GUIDE.md) · [Google setup](docs/GOOGLE.md) · [Verification matrix](docs/COMPATIBILITY.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Install in desktop Chrome
 
