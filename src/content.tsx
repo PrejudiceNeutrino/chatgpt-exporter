@@ -198,14 +198,16 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
     mode === "image"
       ? ["word", "docs", "image", "latex"]
       : ["word", "docs", "latex", "image"];
-  const beside = rect.right + 138 <= innerWidth;
+  const toolbarLeft = rect.right + 12;
+  const beside = toolbarLeft + 138 <= innerWidth;
   return (
     <div
       className="ui copy"
+      data-beside={beside}
       data-message-above={rect.top > innerHeight - 145}
       data-message-left={rect.right < 240}
       style={{
-        left: Math.max(2, Math.min(innerWidth - 138, rect.right + 1)),
+        left: Math.max(2, Math.min(innerWidth - 138, toolbarLeft)),
         top: Math.max(
           2,
           Math.min(innerHeight - 40, rect.top - (beside ? 16 : 40)),

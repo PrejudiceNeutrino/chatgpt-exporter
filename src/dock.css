@@ -118,6 +118,12 @@
   z-index: 2147483646;
   padding: 4px;
 }
+/* Bridge the 12px gap plus the toolbar border for slow pointer movement. */
+.copy[data-beside="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 100% 0 -13px;
+}
 .copy :is([role="alert"], [role="status"]) {
   width: min(230px, 85vw);
   white-space: normal;

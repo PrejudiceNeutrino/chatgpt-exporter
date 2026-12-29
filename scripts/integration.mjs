@@ -163,6 +163,29 @@ try {
   );
   await page.locator(".katex-display .katex").first().hover();
   await page.waitForTimeout(160);
+  const hoverBar = await query(function () {
+    const box = this.querySelector(".copy").getBoundingClientRect();
+    return { left: box.left, y: box.top + box.height / 2 };
+  });
+  const inkRight = await page
+    .locator(".katex-display .katex")
+    .first()
+    .evaluate((el) =>
+      Math.max(
+        ...Array.from(
+          el.querySelectorAll(".katex-html > :is(.base,.katex-base)"),
+          (b) => b.getBoundingClientRect().right,
+        ),
+      ),
+    );
+  assert.ok(Math.abs(hoverBar.left - inkRight - 12) < 1);
+  await page.mouse.move(hoverBar.left - 6, hoverBar.y);
+  await page.waitForTimeout(350);
+  assert.ok(
+    await query(function () {
+      return !!this.querySelector(".copy");
+    }),
+  );
   await page.screenshot({ path: "artifacts/hover.png" });
   await click('[data-copy="word"]');
   assert.match(
