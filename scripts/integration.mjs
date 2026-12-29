@@ -47,7 +47,7 @@ try {
         body: fixture
           .replace(
             "</pre></div></div>",
-            "</pre></div></div><div class=actions style=display:inline-flex><button data-testid=copy-turn-action-button>Copy</button><button>Share</button></div>",
+            "</pre></div></div><div class=clip style=width:150px;overflow:hidden><div class=actions style=display:inline-flex><button data-testid=copy-turn-action-button>Copy</button><button>Share</button></div></div>",
           )
           .replace(
             'data-message-author-role="assistant" data-message-id="a2"',
@@ -231,9 +231,17 @@ try {
     await tab.locator(".paper").waitFor();
     return tab;
   };
-  assert.equal(await page.locator(".actions .single button").count(), 3);
+  const buttons = page.locator(".clip + [data-exporter-ignore] .single button");
+  assert.equal(await buttons.count(), 3);
+  for (const button of await buttons.all())
+    await button.click({ trial: true, timeout: 3000 });
+  const controls = await page.locator(".actions").boundingBox();
+  const icons = await buttons.first().boundingBox();
+  assert.ok(
+    Math.abs(icons.y + icons.height / 2 - controls.y - controls.height / 2) < 2,
+  );
   const edge = await page
-    .locator(".actions .single")
+    .locator(".clip + [data-exporter-ignore] .single")
     .evaluate(
       (el) =>
         el.getBoundingClientRect().right -
@@ -287,10 +295,11 @@ try {
       '<button aria-label="Copy answer"></button><button aria-label="Good response"></button><button aria-label="Share"></button>';
     second.after(actions);
   });
-  await page.locator(".alternate-actions .single").waitFor();
-  const answer = await open(() =>
-    page.locator(".alternate-actions .single button").nth(1).click(),
+  const alternate = page.locator(
+    ".alternate-actions + [data-exporter-ignore] .single",
   );
+  await alternate.waitFor();
+  const answer = await open(() => alternate.locator("button").nth(1).click());
   assert.match(
     await answer.locator(".pair").last().innerText(),
     /Compare models/,

@@ -11,7 +11,7 @@ const { GOOGLE_CLIENT_ID, EXTENSION_KEY } = loadEnv(
 const manifest = {
   manifest_version: 3,
   name: "ChatGPT Exporter",
-  version: "0.1.4",
+  version: "0.1.5",
   minimum_chrome_version: "120",
   description:
     "Export scientific responses to Google Docs, Word or print-ready PDF. Copy equations and customize type locally.",

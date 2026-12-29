@@ -349,18 +349,33 @@ function App() {
     }
   }
   useEffect(() => {
-    const mounted = new Map<Element, HTMLElement>();
+    const mounted = new Map<
+      Element,
+      { anchor: HTMLElement; wrapper: HTMLElement; row?: Element }
+    >();
     function align() {
-      for (const [root, anchor] of mounted) {
-        const row = actionRow(root);
-        if (!row || anchor.parentElement !== row) continue;
-        const edge = root.getBoundingClientRect().right;
-        const natural =
-          anchor.getBoundingClientRect().right -
-          Number(anchor.dataset.shift ?? 0);
-        const shift = Math.max(0, Math.round(edge - natural));
-        anchor.dataset.shift = String(shift);
-        anchor.style.transform = "translateX(" + shift + "px)";
+      for (const [root, { anchor, wrapper, row }] of mounted) {
+        const box = anchor.getBoundingClientRect();
+        const edge = Math.min(box.right, root.getBoundingClientRect().right);
+        const actions = row?.getBoundingClientRect();
+        const fits =
+          row &&
+          actions &&
+          actions.height > 0 &&
+          Array.from(row.querySelectorAll('button,[role="button"]')).every(
+            (button) =>
+              button.getBoundingClientRect().right + 8 <=
+              edge - wrapper.offsetWidth,
+          );
+        anchor.style.height = fits ? "0px" : "auto";
+        wrapper.style.right =
+          Math.max(
+            0,
+            Math.min(box.width - wrapper.offsetWidth, box.right - edge),
+          ) + "px";
+        wrapper.style.top = fits
+          ? actions.top + actions.height / 2 - box.top + "px"
+          : "0px";
       }
     }
     const sizes = new ResizeObserver(align);
@@ -368,30 +383,33 @@ function App() {
     const scan = () => {
       queued = false;
       const roots = messageElements(document);
-      for (const [root, anchor] of mounted)
-        if (!roots.includes(root)) {
+      for (const [root, { anchor, wrapper, row }] of mounted)
+        if (!roots.includes(root) || messageRole(root) !== "assistant") {
           sizes.unobserve(root);
-          sizes.unobserve(anchor);
+          sizes.unobserve(wrapper);
+          if (row) sizes.unobserve(row);
           anchor.remove();
           mounted.delete(root);
         }
       for (const el of roots) {
         if (messageRole(el) !== "assistant") continue;
         const actions = actionRow(el);
-        const parent = actions ?? el;
+        // Keep our buttons outside narrow, clipped or hover-only action wrappers.
+        let branch = actions;
+        while (branch?.parentElement && !branch.parentElement.contains(el))
+          branch = branch.parentElement;
         const existing = mounted.get(el);
-        if (existing?.parentElement === parent) continue;
-        const anchor = existing ?? document.createElement("div");
-        delete anchor.dataset.shift;
+        const anchor = existing?.anchor ?? document.createElement("div");
+        const wrapper = existing?.wrapper ?? document.createElement("div");
         anchor.dataset.exporterIgnore = "";
-        anchor.style.cssText = actions
-          ? "display:flex;margin-inline-start:auto;align-self:center;flex:none;color:inherit"
-          : "display:flex;justify-content:flex-end;width:100%;color:inherit;margin-top:4px";
         if (!existing) {
+          anchor.style.cssText =
+            "display:flex;justify-content:flex-end;align-items:center;width:100%;flex:none;overflow:visible;pointer-events:none;color:inherit";
           const shadow = anchor.attachShadow({ mode: "open" });
           const style = document.createElement("style");
           style.textContent = ui + dock;
-          const wrapper = document.createElement("div");
+          wrapper.style.cssText =
+            "position:relative;z-index:1;pointer-events:auto;flex:none";
           wrapper.className = "ui single";
           shadow.append(style, wrapper);
           createRoot(wrapper).render(
@@ -410,11 +428,17 @@ function App() {
               ))}
             </>,
           );
-          mounted.set(el, anchor);
+          sizes.observe(el);
+          sizes.observe(wrapper);
         }
-        parent.append(anchor);
-        sizes.observe(el);
-        sizes.observe(anchor);
+        if (existing?.row !== actions) {
+          if (existing?.row) sizes.unobserve(existing.row);
+          if (actions) sizes.observe(actions);
+        }
+        mounted.set(el, { anchor, wrapper, row: actions });
+        if (branch) {
+          if (branch.nextElementSibling !== anchor) branch.after(anchor);
+        } else if (anchor.parentElement !== el) el.append(anchor);
       }
       align();
     };
