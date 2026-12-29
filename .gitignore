@@ -1,0 +1,13 @@
+node_modules/
+dist/
+artifacts/
+.env*
+*.local.*
+oauth*.json
+client_secret*
+*.pem
+*.key
+*.log
+coverage/
+test-results/
+

@@ -1,0 +1,2 @@
+# ChatGPT Exporter
+Read ROADMAP.md, PROGRESS.md and docs/ARCHITECTURE.md before work. Preserve src/model.ts contracts. Coordinate changes with the lead. No secrets, private chats, network rendering, remote code or Git pushes. Use synthetic fixtures. Flag approximations. Run npm.cmd run check and npm.cmd run e2e after integration. Record verification boundaries. Agents own their assigned subdirectories and corresponding tests only. Lead manages dependencies, commits, UI, integration and shared docs.

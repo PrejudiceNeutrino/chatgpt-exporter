@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Laboratory notebook</title><main>
+<article><div data-message-author-role="user" data-message-id="q1">Derive the integral and compare rates.</div></article>
+<article><div data-message-author-role="assistant" data-message-id="a1"><div class="markdown">
+<h2>Calculus &amp; dynamics</h2><p>For <span class="katex"><math><semantics><msup><mi>x</mi><mn>2</mn></msup><annotation encoding="application/x-tex">x^2</annotation></semantics></math><span class="katex-html" aria-hidden="true">duplicate</span></span> use <strong>integration</strong> and <em>limits</em>.</p>
+<p>$$\int_0^1 \frac{x^2}{\sqrt{1+x^2}}\,dx$$</p>
+<p>$$f(x)=\frac{\pi^2 x}{6},\quad \lim_{h\to 0}\frac{f(x+h)-f(x)}{h}=\sum_{n=1}^{\infty}\frac{1}{n^2}$$</p>
+<h3>Diffusion</h3><p>$$\frac{\partial u}{\partial t}=D\frac{\partial^2 u}{\partial x^2}$$</p>
+<ol start="2"><li>Set initial conditions<ul><li>Check units</li><li>Check the boundary</li></ul></li><li>Integrate</li></ol>
+<blockquote><p>Check the <a href="https://example.org/reference">reference</a> <a data-testid="citation" href="https://example.org/paper">[1]</a>.</p></blockquote>
+<pre><code class="language-python">def flux(D, grad):
+    return -D * grad</code></pre></div></div></article>
+<article><div data-message-author-role="user" data-message-id="q2">Compare models and plot the response.</div></article>
+<article><div data-message-author-role="assistant" data-message-id="a2"><div class="markdown">
+<h2>Linear algebra</h2><p>$$A=\begin{pmatrix}1&2\\3&4\end{pmatrix},\quad \det A=\begin{vmatrix}1&2\\3&4\end{vmatrix}=-2$$</p>
+<p>$$g(x)=\begin{cases}x^2 & x\ge 0\\-x & x&lt;0\end{cases}$$</p>
+<h3>Physics and chemistry</h3><p>Force \(\vec{F}=m\vec{a}\) in N. Energy ΔE ≈ 2 μJ.</p>
+<p>$$\ce{2H2 + O2 -> 2H2O}$$</p>
+<h3>Engineering</h3>
+<table><thead><tr><th rowspan="2">Probe</th><th colspan="2">Signal</th></tr><tr><th>t (s)</th><th>V (mV)</th></tr></thead><tbody><tr><td>A</td><td>0</td><td>\(V_0\)</td></tr></tbody></table>
+<figure><svg xmlns="http://www.w3.org/2000/svg" width="400" height="145" viewBox="0 0 400 145" aria-label="Step response"><path d="M20 10V120H390" fill="none" stroke="#102040" stroke-width="2"/><path d="M20 120Q60 10 185 20L380 20" stroke="#007b73" stroke-width="4" fill="none"/><text x="280" y="48" fill="#007b73">V(t)</text></svg><figcaption>Figure 1. Step response</figcaption></figure></div></div></article></main>
