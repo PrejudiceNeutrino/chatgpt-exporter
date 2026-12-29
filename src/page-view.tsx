@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronUp, ChevronDown, Minus, Plus } from "lucide-react";
 
 const levels = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3];
-const gaps = [0, 8, 16, 24, 40, 64];
+const gaps = [0, 2, 4, 6, 8, 24];
 
 export function usePageView(
   width: number,
@@ -37,6 +37,19 @@ export function usePageView(
   const step = (height * zoom * 96) / 25.4 + gap;
   const smaller = levels.filter((x) => x < zoom - 0.001).at(-1);
   const larger = levels.find((x) => x > zoom + 0.001);
+  useLayoutEffect(() => {
+    const container = canvas.current;
+    if (!container || !pages) return;
+    function wheel(event: WheelEvent) {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const level =
+        event.deltaY < 0 ? larger : event.deltaY > 0 ? smaller : undefined;
+      if (level !== undefined) setView(String(level));
+    }
+    container.addEventListener("wheel", wheel, { passive: false });
+    return () => container.removeEventListener("wheel", wheel);
+  }, [pages, smaller, larger]);
   function go(page: number) {
     const target = Math.min(pages, Math.max(1, page));
     setCurrent(target);
@@ -173,7 +186,7 @@ export function usePageView(
       >
         {gaps.map((n) => (
           <option key={n} value={n}>
-            {n ? "Gap " + n + " px" : "No gap"}
+            {n ? "Gap " + n + " px" : "None"}
           </option>
         ))}
       </select>

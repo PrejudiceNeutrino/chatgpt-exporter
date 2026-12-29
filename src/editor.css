@@ -227,27 +227,27 @@ body {
     padding-left: 12px;
   }
   .reader-tools button {
-    padding: 6px;
+    padding: 5px;
     color: #ddd;
   }
   .reader-tools input:not([type="checkbox"]),
   .reader-tools select {
     width: auto;
-    height: 32px;
-    padding: 4px 8px;
+    height: 28px;
+    padding: 2px 8px;
     font-size: 13px;
     border-radius: 7px;
   }
   .reader-tools input:not([type="checkbox"]) {
-    width: 46px;
+    width: 34px;
     text-align: center;
     padding: 3px;
   }
   .reader-tools .tool-group select {
-    width: 152px;
+    width: 142px;
   }
   .reader-tools > select {
-    width: 112px;
+    width: 104px;
   }
   .reader-tools > span {
     color: #aaaeb9;

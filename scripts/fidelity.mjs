@@ -80,6 +80,10 @@ try {
   await card.screenshot({ path: "artifacts/chat-card.png" });
   await editor.getByText("Select all").click();
   await editor.locator(".paper table").first().waitFor();
+  assert.match(
+    await editor.locator(".choices .pair").first().innerText(),
+    /\u2026/,
+  );
   await editor.getByText("Manual page breaks").click();
   await editor.getByText(/New page before Measurement/).click();
   await editor.evaluate(() => document.fonts.ready);
@@ -122,6 +126,14 @@ try {
   assert.ok(data.overflow.every((x) => x <= 2));
   assert.match(data.svg, /marker-end="url\(/);
   const gap = editor.getByLabel("Page gap");
+  assert.deepEqual(await gap.locator("option").allTextContents(), [
+    "None",
+    "Gap 2 px",
+    "Gap 4 px",
+    "Gap 6 px",
+    "Gap 8 px",
+    "Gap 24 px",
+  ]);
   await gap.selectOption("0");
   const pageGap = () =>
     editor
@@ -132,8 +144,8 @@ try {
       );
   assert.ok(Math.abs(await pageGap()) < 1);
   await editor.getByLabel("Preview zoom").selectOption("page");
-  await gap.selectOption("40");
-  assert.ok(Math.abs((await pageGap()) - 40) < 1);
+  await gap.selectOption("6");
+  assert.ok(Math.abs((await pageGap()) - 6) < 1);
   await editor.getByLabel("Next page").click();
   await editor.waitForFunction(
     () => document.querySelector('[aria-label="Page number"]').value === "2",
@@ -163,6 +175,45 @@ try {
   assert.ok(!pdf.toString("latin1").includes("/Subtype /Image"));
   await editor.screenshot({ path: "artifacts/fidelity-editor.png" });
   await editor.getByRole("button", { name: "Word", exact: true }).click();
+  for (const destination of ["Google Docs", "PDF", "Word"]) {
+    await editor
+      .getByRole("button", { name: destination, exact: true })
+      .click();
+    const scale = editor.getByLabel("Preview zoom");
+    await scale.selectOption("1");
+    assert.equal(await gap.inputValue(), "6");
+    assert.equal(await jump.evaluate((el) => el.offsetWidth), 34);
+    const wheel = (deltaY) =>
+      editor.locator(".canvas").evaluate(
+        (el, deltaY) =>
+          el.dispatchEvent(
+            new WheelEvent("wheel", {
+              ctrlKey: true,
+              deltaY,
+              bubbles: true,
+              cancelable: true,
+            }),
+          ),
+        deltaY,
+      );
+    const width = () =>
+      editor
+        .locator(".page-sheet")
+        .first()
+        .evaluate((el) => el.getBoundingClientRect().width);
+    const original = await width();
+    assert.equal(await wheel(-100), false);
+    await editor.waitForFunction(
+      () =>
+        document.querySelector('[aria-label="Preview zoom"]').value === "1.25",
+    );
+    assert.ok(Math.abs((await width()) - original * 1.25) < 1);
+    assert.equal(await wheel(100), false);
+    await editor.waitForFunction(
+      () => document.querySelector('[aria-label="Preview zoom"]').value === "1",
+    );
+    assert.ok(Math.abs((await width()) - original) < 1);
+  }
   const [download] = await Promise.all([
     editor.waitForEvent("download"),
     editor.getByText("Download Word").click(),

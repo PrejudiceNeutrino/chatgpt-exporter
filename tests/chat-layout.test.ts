@@ -365,7 +365,7 @@ describe("ChatGPT response layout regression fixtures", () => {
     expect(partial.turns[1].blocks).toEqual([
       {
         type: "paragraph",
-        children: [{ type: "text", text: long.slice(0, 100) }],
+        children: [{ type: "text", text: long.slice(0, 101) }],
       },
     ]);
     expect(partial.turns[6].blocks).toHaveLength(1);

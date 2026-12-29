@@ -118,6 +118,7 @@ export function Preview({
   doc,
   format,
   paginated = false,
+  pdf = false,
   loadedImages,
   onPages,
   onNotes,
@@ -125,6 +126,7 @@ export function Preview({
   doc: ExportDocument;
   format: Format;
   paginated?: boolean;
+  pdf?: boolean;
   loadedImages?: ReadonlySet<string>;
   onPages?: (pages: number) => void;
   onNotes?: (notes: string[]) => void;
@@ -179,7 +181,7 @@ export function Preview({
     return () => {
       cancelled = true;
     };
-  }, [doc, format, paginated, onPages, onNotes, loadedImages]);
+  }, [doc, format, paginated, pdf, onPages, onNotes, loadedImages]);
   const { styles: s, page } = format;
   const { width, height } = paperSize(page);
   function inline(n: Inline, i: number) {
@@ -188,7 +190,7 @@ export function Preview({
       return <Illustration mode={format.diagramMode} key={i} node={n} />;
     if (n.type === "math")
       return <Formula key={i} node={n} style={s.inlineMath} />;
-    if (paginated && n.pdfImage && loadedImages?.has(n.pdfImage)) {
+    if (pdf && n.pdfImage && loadedImages?.has(n.pdfImage)) {
       return (
         <img
           key={i}
@@ -273,7 +275,7 @@ export function Preview({
     let next = 0;
     return items.map((b, i) => {
       if (i < next) return null;
-      if (paginated && preserveCards && b.pdfCard) {
+      if (pdf && preserveCards && b.pdfCard) {
         const card = b.pdfCard;
         next = i + card.count;
         const zoom = Math.min(

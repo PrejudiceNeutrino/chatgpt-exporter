@@ -32,8 +32,8 @@ import { appendix, equationSources } from "./equations";
 import type { Block, ExportDocument } from "./model";
 import "./ui.css";
 import "./editor.css";
-function excerpt(blocks: Block[]): string {
-  return blocks
+function excerpt(blocks: Block[], limit = 100): string {
+  const text = blocks
     .map((b) => {
       switch (b.type) {
         case "code":
@@ -63,7 +63,17 @@ function excerpt(blocks: Block[]): string {
       }
     })
     .join(" ")
-    .slice(0, 100);
+    .trim();
+  if (text.length <= limit) return text;
+  const prefix = text
+    .slice(0, limit)
+    .replace(/[\uD800-\uDBFF]$/, "")
+    .trimEnd();
+  const clipped =
+    /\S/.test(text[limit]) && /\S/.test(text[limit - 1])
+      ? prefix.replace(/\s+\S{1,15}$/, "")
+      : prefix;
+  return clipped + "\u2026";
 }
 async function receive(): Promise<Snapshot> {
   if (location.hash === "#sample") {
@@ -234,7 +244,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
       ...warnings,
     ]),
   ];
-  const pageCount = destination === "PDF" && selected.turns.length ? pages : 0;
+  const pageCount = selected.turns.length ? pages : 0;
   const { canvas, bar, controls, gap, zoom } = usePageView(
     sheet.width,
     sheet.height,
@@ -427,7 +437,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                           )
                         }
                       >
-                        New page before {excerpt(response.blocks).slice(0, 52)}
+                        New page before {excerpt(response.blocks, 52)}
                       </Check>
                     );
                   })}
@@ -700,7 +710,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
         <div
           className="sheet-frame"
           style={
-            destination === "PDF" && selected.turns.length && pages
+            pageCount
               ? {
                   ["--preview-gap" as string]: gap / zoom + "px",
                   width: sheet.width * zoom + "mm",
@@ -717,7 +727,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
           <div
             className="sheet-wrap"
             style={
-              destination === "PDF" && selected.turns.length
+              pageCount
                 ? {
                     transform: "scale(" + zoom + ")",
                     transformOrigin: "top left",
@@ -731,7 +741,8 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                 loadedImages={loadedImages}
                 doc={preview}
                 format={format}
-                paginated={destination === "PDF"}
+                paginated
+                pdf={destination === "PDF"}
                 onPages={setPages}
                 onNotes={setLayoutNotes}
               />

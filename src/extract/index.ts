@@ -642,7 +642,8 @@ export function extractDocument(
     let text = "";
     for (
       let n = walker.nextNode();
-      n && text.length < 100;
+      // One extra character tells the picker when to show an ellipsis.
+      n && text.length < 101;
       n = walker.nextNode()
     ) {
       if (
@@ -650,7 +651,7 @@ export function extractDocument(
           controls + ",button,script,[aria-hidden=true]",
         )
       )
-        text += (n.textContent ?? "").slice(0, 100);
+        text += (n.textContent ?? "").slice(0, 101);
     }
     return {
       id: messageId(root, index),
@@ -659,7 +660,7 @@ export function extractDocument(
       blocks: [
         {
           type: "paragraph",
-          children: [{ type: "text", text: text.slice(0, 100) }],
+          children: [{ type: "text", text: text.slice(0, 101) }],
         },
       ],
     };
