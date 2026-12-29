@@ -190,6 +190,44 @@ describe("ChatGPT response layout regression fixtures", () => {
       selectTurns(capture, [capture.turns[1].id], false).map(text),
     ).toEqual(["Solution"]);
   });
+  it("pairs speaker headings even when a prompt contains multiple marked spans and the answer has no footer yet", () => {
+    const doc = root(
+      '<div><div style="display:contents"><h4 class="sr-only"><span>You said:</span><span hidden>Time</span></h4>' +
+        '<div class="items-end"><div class="whitespace-pre-wrap"><span class="whitespace-pre-wrap">Find</span> area</div></div></div>' +
+        '<div aria-hidden="true"><h4 class="sr-only">ChatGPT said:</h4><div><p>Discarded</p></div></div>' +
+        "<div><button>Worked for 10s</button></div>" +
+        '<div><h4 class="sr-only"><span>ChatGPT said:</span><span hidden>Time</span></h4>' +
+        '<div class="reply"><div class="markdown"><p>Result</p></div><div><p>Units</p></div></div></div></div>',
+    );
+    expect(pairs(doc)).toEqual([[["Find area"], "Result Units"]]);
+    expect(messageElements(doc)[1]).toBe(doc.querySelector(".reply"));
+  });
+  it("skips progress and hidden spacers between an inferred prompt and the answer", () => {
+    const doc = root(
+      '<div><div><div class="items-end"><div class="whitespace-pre-wrap">Question</div></div>' +
+        '<div aria-hidden="true"></div><div><button>Progress</button></div>' +
+        '<div aria-hidden="true"><p>Collapsed</p></div><div class="answer"><p>Final</p></div>' +
+        '<div hidden><p>Alternative</p></div></div><span aria-hidden="true"></span>' +
+        footer +
+        "</div>",
+    );
+    expect(oneWithFooter(doc, "Final")).toBe(doc.querySelector(".answer"));
+    expect(pairs(doc)).toEqual([[["Question"], "Final"]]);
+  });
+  it("does not create extra replies from headings inside code, explicit messages or the composer", () => {
+    const named = '<h4 class="sr-only">ChatGPT said:</h4><div>Text</div>';
+    const doc = root(
+      "<pre>" +
+        named +
+        "</pre><form>" +
+        named +
+        "</form>" +
+        marked("assistant", named),
+    );
+    expect(messageElements(doc)).toEqual([
+      doc.querySelector("[data-message-author-role]"),
+    ]);
+  });
   it("ignores copy actions in a code preview and in an answer list", () => {
     const doc = root(
       '<article><div class="answer"><pre><code>value</code>' +

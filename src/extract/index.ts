@@ -145,9 +145,19 @@ function connectRows(doc: Document, roots: Element[]) {
             let child = prompt;
             while (child.parentElement && child.parentElement !== candidate)
               child = child.parentElement;
-            const next = child.nextElementSibling;
-            if (!next || (!next.matches(prose) && !next.querySelector(prose)))
-              break;
+            // A turn can contain hidden spacers, progress and collapsed
+            // reasoning between the prompt and the final response.
+            let next = candidate.lastElementChild;
+            while (next && next !== child) {
+              if (
+                !next.matches(excluded) &&
+                !hidden(next) &&
+                (next.matches(prose) || next.querySelector(prose))
+              )
+                break;
+              next = next.previousElementSibling;
+            }
+            if (!next || next === child) break;
             answer = next;
           } else {
             const flat = candidate.matches("p,h1,h2,h3,ul,ol,pre");
@@ -194,25 +204,58 @@ function promptElements(doc: Document) {
   for (const el of prompts) inferredUsers.add(el);
   return prompts;
 }
+// Some ChatGPT layouts give the prompt and answer one shared wrapper.
+// Each speaker's screen-reader heading is immediately followed by their
+// content. Prefer this boundary over individual whitespace spans and over
+// the native action bar, which only appears after generation completes.
+function speakerBodies(doc: Document) {
+  const bodies = new Set<Element>();
+  for (const heading of doc.querySelectorAll("h4.sr-only")) {
+    const body = heading.nextElementSibling;
+    if (
+      !body ||
+      body.closest(excluded) ||
+      hidden(body) ||
+      body.querySelector(message) ||
+      body.closest(message) ||
+      body.matches(actionSelector)
+    )
+      continue;
+    const label = (
+      heading.querySelector("span") ?? heading
+    ).textContent?.trim();
+    if (/^you said\s*[:\uFF1A]?$/i.test(label ?? "")) inferredUsers.add(body);
+    else if (!/^chatgpt said\s*[:\uFF1A]?$/i.test(label ?? "")) continue;
+    bodies.add(body);
+  }
+  return bodies;
+}
 export function messageElements(doc: Document): Element[] {
+  const speakers = [...speakerBodies(doc)];
   const prompts = promptElements(doc);
   const roots = Array.from(
-    new Set([...doc.querySelectorAll(message + "," + fallback), ...prompts]),
+    new Set([
+      ...speakers,
+      ...doc.querySelectorAll(message + "," + fallback),
+      ...prompts,
+    ]),
   ).filter(
     (el) =>
-      (el.matches(message)
-        ? !el.querySelector(message)
-        : !el.closest(message) &&
-          !el.querySelector(message) &&
-          !el.closest(excluded) &&
-          !el.parentElement?.closest(fallback) &&
-          !el.closest(
-            'nav,aside,form,[contenteditable="true"],[role="dialog"]',
-          )) &&
-      !el.closest(
-        '[hidden],[inert],[aria-hidden="true"],[data-exporter-ignore]',
-      ) &&
-      !hidden(el),
+      speakers.includes(el) ||
+      (!speakers.some((body) => body.contains(el) || el.contains(body)) &&
+        (el.matches(message)
+          ? !el.querySelector(message)
+          : !el.closest(message) &&
+            !el.querySelector(message) &&
+            !el.closest(excluded) &&
+            !el.parentElement?.closest(fallback) &&
+            !el.closest(
+              'nav,aside,form,[contenteditable="true"],[role="dialog"]',
+            )) &&
+        !el.closest(
+          '[hidden],[inert],[aria-hidden="true"],[data-exporter-ignore]',
+        ) &&
+        !hidden(el)),
   );
   roots.forEach((root) => rows.delete(root));
   connectRows(doc, roots);

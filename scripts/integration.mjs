@@ -716,6 +716,48 @@ try {
     await sample.close();
     await page.bringToFront();
   }
+  // The live combined layout has a prompt and a response in a single
+  // wrapper, with hidden spacers, a progress button and a separate footer.
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML = [1, 2, 3]
+      .map(
+        (n) => `
+      <div class="combined" style="padding-top:80vh"><div>
+        <div style="display:contents"><h4 class="sr-only"><span>You said:</span></h4>
+        <div class="items-end"><div class="whitespace-pre-wrap">Prompt ${n}</div></div></div>
+        <div aria-hidden="true"></div><div><button>Worked for 1m</button></div>
+        <div aria-hidden="true" style="height:0;overflow:hidden"><p>Hidden notes</p></div>
+        <div><h4 class="sr-only"><span>ChatGPT said:</span><span hidden>Time</span></h4>
+        <div class="result"><p>Answer ${n}</p><p>Conclusion ${n}</p></div></div>
+      </div><span aria-hidden="true"></span><div class="native"><div style="display:flex;width:160px">
+        ${["Copy", "Feedback", "Read aloud", "Share", "More actions"].map((name) => '<button aria-label="' + name + '" style="width:32px;height:32px"></button>').join("")}
+      </div></div></div>`,
+      )
+      .join("");
+  });
+  for (const n of [3, 2, 1]) {
+    const turn = page.locator(".combined").nth(n - 1);
+    const native = turn.locator(".native");
+    await native.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const buttons = turn.locator(".result .single button");
+    await buttons.last().waitFor();
+    assert.equal(await turn.locator(".single button").count(), 3);
+    const right = await buttons.last().boundingBox();
+    const line = await native.boundingBox();
+    assert.ok(
+      Math.abs(right.x + right.width - line.x - line.width) < 2 &&
+        right.y + right.height <= line.y,
+    );
+    const preview = await open(() => buttons.nth(n - 1).click());
+    const text = await preview.locator(".paper").innerText();
+    assert.deepEqual(text.match(/(?:Answer|Conclusion) \d/g), [
+      "Answer " + n,
+      "Conclusion " + n,
+    ]);
+    assert.doesNotMatch(text, /Prompt|Hidden notes|Worked for/);
+    await preview.close();
+    await page.bringToFront();
+  }
   await page.bringToFront();
   await page.evaluate(() => {
     document.querySelector("main").innerHTML =
