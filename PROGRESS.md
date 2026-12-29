@@ -26,3 +26,4 @@
 0.2.4 preserves supported framed cards in PDF and adds Print original reply from the single-response PDF editor. Verified 257 tests, four browser suites, a rendered two-column PDF card and archive. Emulated print media isolated the intended answer and kept a clickable image visible. The native dialog and live ChatGPT image provider remain unverified.
 
 0.2.5 adds dedicated print code blocks, omits decorative favicons and lets users load eligible linked images for PDF. All 257 tests, four browser suites and ZIP verification passed. Inspected rendered synthetic cross-origin image and selectable code in the generated PDF. Specific live image hosts remain unverified.
+0.2.6 clips header backgrounds to the outer rounded frame and detects div-based code panels. Verified 257 tests, four browser suites and the ZIP. Inspected the printed PDF from a synthetic per-reply export with a dark diagram and a separate light Plain text panel. Live ChatGPT markup remains unverified.

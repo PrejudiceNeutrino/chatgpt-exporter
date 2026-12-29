@@ -98,6 +98,8 @@ export function captureCard(el: Element): PrintCard | undefined {
     for (const key of properties)
       if (c[key] && !c[key].includes("url(")) style[key] = c[key];
     if (c.display !== "inline" && c.width.endsWith("px")) style.width = c.width;
+    if (parseFloat(c.borderRadius) && ["hidden", "clip"].includes(c.overflow))
+      style.overflow = "clip";
     if (node === el) style.margin = "0";
     if (node.matches(mathSelector)) {
       const visual = equationElement(node, () => {});

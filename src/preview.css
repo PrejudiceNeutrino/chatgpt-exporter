@@ -182,6 +182,11 @@
 .chat-card > div {
   flex: none;
 }
+/* Let the frame alone define the outer curve, including child backgrounds. */
+.chat-card > div > div,
+.paper pre[data-language] {
+  overflow: clip;
+}
 .chat-card .katex-display {
   margin: 0;
 }
@@ -213,6 +218,5 @@
     sans-serif;
   margin: 0 -12pt 9pt;
   padding: 6pt 12pt;
-  border-radius: 8pt 8pt 0 0;
   border-bottom: 1px solid #d6dfea;
 }

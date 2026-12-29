@@ -393,6 +393,45 @@ function capture(root: Element, index: number, range?: Range): Turn {
         )
       ) {
         flush();
+        // Recognize code editors built from styled divs before capturing a card.
+        if (
+          el.matches("div,section,figure") &&
+          el.children.length === 2 &&
+          !el.querySelector("pre,p,table,ul,ol,figure,img,math,.katex,h1,h2,h3")
+        ) {
+          const [heading, body] = el.children;
+          const label = selectedText(heading).trim();
+          const plain = /^plain text$/i.test(label);
+          if (
+            (plain || heading.querySelector("button,[role=button]")) &&
+            /^[\w+#.-][\w +#.-]{0,31}$/.test(label) &&
+            includes(body)
+          ) {
+            const selector =
+              "code,.cm-content,.view-lines,.font-mono,[data-code-block]";
+            const code = body.matches(selector)
+              ? body
+              : body.querySelector(selector);
+            if (
+              plain ||
+              code ||
+              /mono|consolas|courier/i.test(getComputedStyle(body).fontFamily)
+            ) {
+              const content = code ?? body;
+              const lines = content.querySelectorAll(".cm-line,.view-line");
+              const text = lines.length
+                ? Array.from(lines)
+                    .filter(includes)
+                    .map(selectedText)
+                    .join("\n")
+                : selectedText(content);
+              if (text) {
+                blocks.push({ type: "code", text, language: label });
+                return;
+              }
+            }
+          }
+        }
         // Some chat layouts put the language and toolbar outside the pre.
         const pre = el.matches("pre") ? el : el.querySelector("pre");
         if (
@@ -488,6 +527,29 @@ function capture(root: Element, index: number, range?: Range): Turn {
             blocks.push(...parse(el, insideCard || !!card));
         }
         if (card && blocks.length > startIndex) {
+          const parts = blocks.slice(startIndex);
+          if (parts.some((block) => block.type === "code")) return;
+          // Extra wrappers and toolbar spacers can separate the title from the editor.
+          const editor = el.querySelector(
+            ".cm-content,.view-lines,code,.font-mono",
+          );
+          if (
+            editor &&
+            !el.querySelector("math,.katex,img") &&
+            selectedText(el).trim() ===
+              ("Plain text" + selectedText(editor)).trim()
+          ) {
+            const lines = editor.querySelectorAll(".cm-line,.view-line");
+            const text = lines.length
+              ? Array.from(lines, selectedText).join("\n")
+              : selectedText(editor);
+            blocks.splice(startIndex, parts.length, {
+              type: "code",
+              language: "Plain text",
+              text,
+            });
+            return;
+          }
           card.count = blocks.length - startIndex;
           blocks[startIndex].pdfCard = card;
         }

@@ -36,6 +36,9 @@ try {
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
  <div style="border:1px solid #555;border-radius:8px;padding:8px">Word<div style="color:#49d479">Editable</div></div>
  <div style="border:1px solid #555;border-radius:8px;padding:8px">Google Docs<div style="color:#ffa650">Clipboard</div></div></div></div>
+ <div style="background:#303030;border-radius:22px;overflow:hidden;font:15px Arial">
+ <div style="background:#303030;padding:10px 22px;font-weight:600">Plain text</div>
+ <div style="padding:0 22px 14px"><code>application/x-vnd.google-docs-document-slice-clip+wrapped</code></div></div>
  <figure><svg class="curve" width="300" height="100" viewBox="0 0 300 100"><defs><marker id="tip" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0,0 4,2 0,4" fill="#148dcc"/></marker></defs><path d="M10 90 Q100 5 280 18"/><text x="120" y="70">Signal</text></svg><figcaption>Figure 1. Signal</figcaption></figure>
  </article><article data-turn="assistant"><h2>Measurement series</h2>
  <table><caption>Table 1. Readings</caption><thead><tr><th>Trial number</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
@@ -55,7 +58,20 @@ try {
       .click(),
   ]);
   await editor.locator(".page-sheet").first().waitFor();
-  const card = editor.locator(".paper .chat-card");
+  const cards = editor.locator(".paper .chat-card");
+  const card = cards.first();
+  const rounded = editor.locator('.paper pre[data-language="Plain text"]');
+  await rounded.waitFor();
+  assert.equal(await cards.count(), 1);
+  assert.equal(
+    await rounded.innerText(),
+    "application/x-vnd.google-docs-document-slice-clip+wrapped",
+  );
+  assert.equal(
+    await rounded.evaluate((el) => getComputedStyle(el).overflow),
+    "clip",
+  );
+  await rounded.screenshot({ path: "artifacts/rounded.png" });
   await card.waitFor();
   const left = await card.getByText("Editable").boundingBox();
   const right = await card.getByText("Clipboard").boundingBox();

@@ -34,7 +34,8 @@ export function printChat(answer: Element) {
     ${target},${target} * {print-color-adjust:exact!important}
     ${target} :is(pre,figure,img,svg,canvas,.katex-display,[class*="rounded"]) {break-inside:avoid}
     ${target} :is(img,svg,canvas) {max-width:100%!important}
-    ${target} pre {white-space:pre-wrap!important;overflow-wrap:anywhere}
+    ${target} pre {white-space:pre-wrap!important;overflow-wrap:anywhere;overflow:clip!important}
+    ${target} :is([class*="rounded"],[style*="border-radius"]):has(pre,code) {overflow:clip!important}
     ${target} {padding:12px!important;background-color:${background}!important}
   }`;
   function restore() {
