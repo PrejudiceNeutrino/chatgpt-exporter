@@ -67,7 +67,7 @@ function paragraph(ctx: Context, body: string, rule = false) {
     : "";
   const edge = rule ? "bottom" : category === "quote" ? "left" : null;
   const border = edge
-    ? `<w:pBdr><w:${edge} w:val="single" w:color="94B2B6" w:sz="10" w:space="5"/></w:pBdr>`
+    ? `<w:pBdr><w:${edge} w:val="single" w:color="${category === "title" ? "B8C8D4" : "94B2B6"}" w:sz="${category === "title" ? 6 : 10}" w:space="5"/></w:pBdr>`
     : "";
   const shade =
     category === "code" ? '<w:shd w:val="clear" w:fill="F0F4F7"/>' : "";
@@ -251,7 +251,9 @@ export async function renderDocx(
       /^(?:https?:\/\/|mailto:)\S+$/i.test(item.href) &&
       !Array.from(item.href).some((c) => c.charCodeAt(0) < 32);
     const props = runProps(
-      style,
+      item.ink && /^#[a-f0-9]{6}$/i.test(item.ink)
+        ? { ...style, color: item.ink }
+        : style,
       item.bold || ctx.header,
       item.italic,
       item.underline || !!valid,
@@ -356,6 +358,7 @@ export async function renderDocx(
   let content = paragraph(
     { category: "title", width: page.width, level: 0 },
     run("title", doc.title),
+    true,
   );
   for (const turn of doc.turns) {
     if (turn.pageBreak && turn.blocks.length)

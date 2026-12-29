@@ -210,6 +210,7 @@ export function Preview({
             : n.citation
               ? type(s.citation, true)
               : {}),
+          ...(n.ink ? { color: n.ink } : {}),
           ...(n.bold ? { fontWeight: 700 } : {}),
           fontStyle: n.italic ? "italic" : undefined,
           textDecoration:
@@ -406,7 +407,7 @@ export function Preview({
           } as CSSProperties
         }
       >
-        <h1 style={type(s.title)}>{doc.title}</h1>
+        <h1 className="document-title" style={type(s.title)}>{doc.title}</h1>
         {doc.turns.map((turn) => (
           <section
             key={turn.id}

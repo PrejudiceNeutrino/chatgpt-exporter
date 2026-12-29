@@ -1,9 +1,10 @@
+import { Sidebar } from "./sidebar";
 import { usePageView } from "./page-view";
 import { useEffect, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
-  ChevronDown,
+  ChevronRight,
   FileText,
   Download,
   Printer,
@@ -75,6 +76,17 @@ function excerpt(blocks: Block[], limit = 100): string {
       : prefix;
   return clipped + "\u2026";
 }
+function snippet(blocks: Block[], fallback: string) {
+  const text = excerpt(blocks);
+  if (!text.endsWith("\u2026")) return text || fallback;
+  return (
+    <>
+      <span className="excerpt-fade">{text.slice(0, -1)}</span>
+      <strong className="excerpt-end">{"\u2026"}</strong>
+    </>
+  );
+}
+
 async function receive(): Promise<Snapshot> {
   if (location.hash === "#sample") {
     const source = new DOMParser().parseFromString(sample, "text/html");
@@ -321,7 +333,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
   if (!ready) return <p className="empty">{error || "Loading settings…"}</p>;
   return (
     <main className="workspace">
-      <aside className="ui no-print">
+      <Sidebar>
         <header className="row">
           <span className="logo">
             <FileText />
@@ -360,7 +372,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               {range
                 ? "Selected text"
                 : ids.length + " of " + all.length + " responses"}
-              <ChevronDown />
+              <ChevronRight />
             </summary>
             <div className="group">
               {selection && (
@@ -393,12 +405,13 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                         <span className="pair">
                           <span className="question">
                             <b>Prompt {i + 1}</b>{" "}
-                            {questions
-                              .map((q) => excerpt(q.blocks))
-                              .join(" ") || "Unavailable"}
+                            {snippet(
+                              questions.flatMap((q) => q.blocks),
+                              "Unavailable",
+                            )}
                           </span>
                           <span>
-                            <b>Response</b> {excerpt(t.blocks) || "Response"}
+                            <b>Response</b> {snippet(t.blocks, "Response")}
                           </span>
                         </span>
                       </Check>
@@ -417,7 +430,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
             <details>
               <summary>
                 Manual page breaks
-                <ChevronDown />
+                <ChevronRight />
               </summary>
               <div className="group">
                 {responses
@@ -469,36 +482,41 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
             !range &&
             selected.turns.length === 1 &&
             selected.turns[0].id === focus && (
-              <details className="stack">
-                <summary>Original chat layout</summary>
-                <p>
-                  Print this reply directly from the open chat to keep its cards
-                  and visible images. This uses ChatGPT styling and Chrome print
-                  settings. Enable background graphics.
-                </p>
-                <button
-                  type="button"
-                  disabled={!!progress}
-                  onClick={() =>
-                    task("Opening chat print dialog...", async () => {
-                      await chrome.tabs.update(snapshot.sourceTab!, {
-                        active: true,
-                      });
-                      const ok = await chrome.tabs
-                        .sendMessage(snapshot.sourceTab!, {
-                          type: "print-chat",
-                          key: snapshot.printKey,
-                        })
-                        .catch(() => false);
-                      if (!ok)
-                        throw Error(
-                          "Reopen PDF from the reply in ChatGPT. Its original layout has changed or expired.",
-                        );
-                    })
-                  }
-                >
-                  Print original reply
-                </button>
+              <details>
+                <summary>
+                  Original chat layout
+                  <ChevronRight />
+                </summary>
+                <div className="group">
+                  <p>
+                    Print this reply directly from the open chat to keep its
+                    cards and visible images. This uses ChatGPT styling and
+                    Chrome print settings. Enable background graphics.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={!!progress}
+                    onClick={() =>
+                      task("Opening chat print dialog...", async () => {
+                        await chrome.tabs.update(snapshot.sourceTab!, {
+                          active: true,
+                        });
+                        const ok = await chrome.tabs
+                          .sendMessage(snapshot.sourceTab!, {
+                            type: "print-chat",
+                            key: snapshot.printKey,
+                          })
+                          .catch(() => false);
+                        if (!ok)
+                          throw Error(
+                            "Reopen PDF from the reply in ChatGPT. Its original layout has changed or expired.",
+                          );
+                      })
+                    }
+                  >
+                    Print original reply
+                  </button>
+                </div>
               </details>
             )}
           {destination === "PDF" && sources.length > 0 && (
@@ -546,7 +564,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
                   <summary>
                     Drive folder ·{" "}
                     {folders.find((f) => f.id === folderId)?.name || "My Drive"}
-                    <ChevronDown />
+                    <ChevronRight />
                   </summary>
                   <div className="group">
                     <button
@@ -630,9 +648,19 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
         <footer className="stack">
           {notes.length > 0 && (
             <div className="notice">
-              {notes.map((note) => (
-                <p key={note}>{note}</p>
-              ))}
+              <p>{notes[0]}</p>
+              {notes.length > 1 && (
+                <details open={warnings.length > 0}>
+                  <summary>
+                    {notes.length - 1} more export{" "}
+                    {notes.length === 2 ? "note" : "notes"}
+                    <ChevronRight />
+                  </summary>
+                  {notes.slice(1).map((note) => (
+                    <p key={note}>{note}</p>
+                  ))}
+                </details>
+              )}
             </div>
           )}
           {(failure || error) && (
@@ -692,7 +720,7 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
             )}
           </button>
         </footer>
-      </aside>
+      </Sidebar>
       <div ref={canvas} className="canvas">
         <div
           ref={bar}

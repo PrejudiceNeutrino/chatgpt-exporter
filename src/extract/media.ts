@@ -104,8 +104,21 @@ export function media(el: Element, warn: Warn): Media | undefined {
       data = vector(el, warn);
     } else if (el.localName === "canvas") {
       const canvas = el as HTMLCanvasElement;
-      if (canvas.width * canvas.height <= maxPixels)
-        data = canvas.toDataURL("image/png");
+      if (canvas.width * canvas.height <= maxPixels) {
+        // Canvas charts can draw white tick labels on transparent pixels.
+        // Composite a copy on the same surface the user saw in chat.
+        const bg = backdrop(el);
+        const copy = el.ownerDocument.createElement("canvas");
+        copy.width = canvas.width;
+        copy.height = canvas.height;
+        const ctx = bg && copy.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, copy.width, copy.height);
+          ctx.drawImage(canvas, 0, 0);
+          data = copy.toDataURL("image/png");
+        } else data = canvas.toDataURL("image/png");
+      }
       warn(
         "Canvas captured as a static bitmap where accessible. Verify its visible state.",
       );

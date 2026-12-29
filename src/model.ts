@@ -23,6 +23,7 @@ export type Inline =
       underline?: boolean;
       code?: boolean;
       pdfImage?: string;
+      ink?: string;
       href?: string;
       citation?: boolean;
       script?: "sub" | "sup";

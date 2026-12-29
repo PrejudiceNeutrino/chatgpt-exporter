@@ -29,6 +29,73 @@ function safePaint(value: string) {
   );
 }
 
+// Some chart libraries use HTML for category labels, while drawing the
+// numeric ticks directly in SVG. Keep only visible text and measured positions.
+// Raw SVG input never goes through this live-layout path.
+function copyChartLabels(box: Element, root: Element, output: Element) {
+  if (!(root instanceof SVGSVGElement) || !box.isConnected) return false;
+  const matrix = root.getScreenCTM();
+  if (!matrix || !matrix.a || !matrix.d || matrix.b || matrix.c) return false;
+  const bounds = root.getBoundingClientRect();
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let copied = false;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    const text = node.textContent?.trim();
+    if (
+      !parent ||
+      !text ||
+      text.length > 256 ||
+      parent.closest(
+        "script,style,template,button,textarea,select,[hidden],.sr-only",
+      ) ||
+      !parent.checkVisibility({
+        opacityProperty: true,
+        visibilityProperty: true,
+      })
+    )
+      continue;
+    range.selectNodeContents(node);
+    const lines = range.getClientRects();
+    if (lines.length !== 1) continue;
+    const rect = lines[0];
+    if (
+      !rect.width ||
+      !rect.height ||
+      rect.bottom < bounds.top ||
+      rect.top > bounds.bottom ||
+      rect.left > bounds.right ||
+      rect.right < bounds.left
+    )
+      continue;
+    const style = getComputedStyle(parent);
+    const label = output.ownerDocument.createElementNS(svg, "text");
+    label.textContent = text;
+    label.setAttribute(
+      "x",
+      String((rect.left + rect.width / 2 - matrix.e) / matrix.a),
+    );
+    label.setAttribute(
+      "y",
+      String((rect.top + rect.height / 2 - matrix.f) / matrix.d),
+    );
+    label.setAttribute("text-anchor", "middle");
+    label.setAttribute("dominant-baseline", "central");
+    label.setAttribute(
+      "font-size",
+      String(parseFloat(style.fontSize) / Math.abs(matrix.d)),
+    );
+    label.setAttribute("font-weight", style.fontWeight);
+    label.setAttribute("font-family", "Arial, sans-serif");
+    if (safePaint(style.color)) label.setAttribute("fill", style.color);
+    label.setAttribute("stroke", "none");
+    output.append(label);
+    copied = true;
+  }
+  return copied;
+}
+
 type PaintMap = (node: Element) => Map<string, string>;
 function clean(
   raw: string | Element,
@@ -103,6 +170,13 @@ function clean(
         // Styles on live diagrams are already resolved. Keep linked drawings
         // by unwrapping the anchor, never its navigation behavior.
         if (isSvg && computed && el.localName === "style") continue;
+        if (
+          isSvg &&
+          computed &&
+          el.localName === "foreignObject" &&
+          copyChartLabels(el, root, target.documentElement)
+        )
+          continue;
         if (
           isSvg &&
           el.localName === "a" &&

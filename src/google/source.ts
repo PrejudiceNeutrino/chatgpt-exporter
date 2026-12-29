@@ -281,6 +281,20 @@ function paragraphStyle({ kind, indent }: Paragraph, s: Typography) {
         : /^h[1-6]$/.test(kind)
           ? "HEADING_" + kind[1]
           : "NORMAL_TEXT",
+    ...(kind === "title"
+      ? {
+          borderBottom: {
+            color: {
+              color: {
+                rgbColor: { red: 184 / 255, green: 200 / 255, blue: 212 / 255 },
+              },
+            },
+            width: pt(0.75),
+            padding: pt(6),
+            dashStyle: "SOLID",
+          },
+        }
+      : {}),
     alignment: alignments[s.align],
     lineSpacing: s.line * 100,
     spaceAbove: pt(s.before),

@@ -263,3 +263,8 @@
   padding: 6pt 12pt;
   border-bottom: 1px solid #d6dfea;
 }
+
+.paper .document-title {
+  border-bottom: 1px solid #b8c8d4;
+  padding-bottom: 6pt;
+}

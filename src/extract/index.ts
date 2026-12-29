@@ -1,3 +1,4 @@
+import { paperInk } from "../diagram";
 import { captureCard } from "./card";
 import type { Block, ExportDocument, Inline, Turn } from "../model";
 import { equationElement, mathSelector, splitMath } from "./math";
@@ -89,6 +90,13 @@ function connectRows(doc: Document, roots: Element[]) {
     const explicitFooter = row.querySelector(
       '[data-testid*="copy-turn"],[aria-label="Copy response" i]',
     );
+    // Code widgets acquire editable descendants after hydration. A native
+    // answer footer still identifies the reply even without author attributes.
+    const replyFooter =
+      explicitFooter ||
+      row.querySelector(
+        '[aria-label="Feedback" i],[aria-label="Read aloud" i],[aria-label="Good response" i]',
+      );
     let branch = row;
     while (branch.parentElement) {
       const parent = branch.parentElement;
@@ -111,7 +119,12 @@ function connectRows(doc: Document, roots: Element[]) {
       if (content) {
         if (
           content.closest(excluded) ||
-          content.querySelector("textarea,[contenteditable=true]")
+          content.matches("textarea,[contenteditable=true]") ||
+          content.querySelector(
+            "#prompt-textarea,form [contenteditable=true]",
+          ) ||
+          (!replyFooter &&
+            content.querySelector("textarea,[contenteditable=true]"))
         )
           break;
         const candidate = content;
@@ -300,6 +313,18 @@ function capture(root: Element, index: number, range?: Range): Turn {
     warnings.add(value);
   };
   const role = messageRole(root);
+  const ink = paperInk();
+  const baseline = getComputedStyle(
+    root.querySelector(".markdown,.prose") ?? root,
+  ).color;
+  const colors = new WeakMap<Element, string | undefined>();
+  function textInk(el: Element) {
+    if (!colors.has(el)) {
+      const color = getComputedStyle(el).color;
+      colors.set(el, color && color !== baseline ? ink(color) : undefined);
+    }
+    return colors.get(el);
+  }
   const includes = (node: Node) => !range || range.intersectsNode(node);
   // Traverse live nodes for both selection and whole-message extraction.
   // A partial selection in a rendered equation expands to the entire atom.
@@ -363,8 +388,18 @@ function capture(root: Element, index: number, range?: Range): Turn {
                 role === "user" || parent.closest(".whitespace-pre-wrap")
                   ? piece
                   : piece.replace(/[ \t\r\n]+/g, " ");
-              if (text.trim() || pending.length)
-                append({ type: "text", text, ...style });
+              if (text.trim() || pending.length) {
+                const color =
+                  !style.href && !style.citation && node.parentElement
+                    ? textInk(node.parentElement)
+                    : undefined;
+                append({
+                  type: "text",
+                  text,
+                  ...style,
+                  ...(color ? { ink: color } : {}),
+                });
+              }
             }
           }
         return;
@@ -612,7 +647,22 @@ function capture(root: Element, index: number, range?: Range): Turn {
       const next = styled(el, style);
       for (const child of el.childNodes) visit(child, next);
     }
-    for (const node of parent.childNodes) visit(node, {});
+    for (const node of parent.childNodes) {
+      const start = blocks.length;
+      const prior = pending;
+      const length = prior.length;
+      try {
+        visit(node, {});
+      } catch (error) {
+        if (range || node.nodeType !== Node.ELEMENT_NODE) throw error;
+        blocks.length = start;
+        pending = prior;
+        pending.length = length;
+        warn("A block could not be formatted. Check its text fallback.");
+        const fallback = selectedText(node).trim();
+        append({ type: "text", text: fallback || "[Block unavailable]" });
+      }
+    }
     flush();
     return blocks;
   }

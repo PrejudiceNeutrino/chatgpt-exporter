@@ -260,6 +260,35 @@ describe("ChatGPT response layout regression fixtures", () => {
     );
     oneWithFooter(doc, "Overview Conclusion");
   });
+  it("keeps neighboring paragraphs when a rich block fails", () => {
+    const doc = root(
+      marked(
+        "assistant",
+        "<p>Before</p><figure>Chart label</figure><p>After</p>",
+      ),
+    );
+    const roots = messageElements(doc);
+    const figure = doc.querySelector("figure")!;
+    const matches = figure.matches.bind(figure);
+    figure.matches = (selector) => {
+      figure.matches = matches;
+      throw new Error("Broken widget " + selector);
+    };
+    const [reply] = extractDocument(doc, roots).turns;
+    expect(text(reply)).toBe("Before Chart label After");
+    expect(reply.warnings.join(" ")).toContain("text fallback");
+  });
+  it("retains an unmarked response when an editor loads before its feedback row", () => {
+    const doc = root(
+      '<div><p>Start</p><div id="widget"></div><p>End</p></div><div class="footer"><button aria-label="Copy"></button><button aria-label="Feedback"></button><button aria-label="Read aloud"></button></div>',
+    );
+    const before = messageElements(doc);
+    expect(before).toHaveLength(1);
+    doc.querySelector("#widget")!.innerHTML =
+      '<textarea></textarea><div class="cm-content" contenteditable="true"></div>';
+    expect(messageElements(doc)[0]).toBe(before[0]);
+    expect(text(extractDocument(doc).turns[0])).toContain("End");
+  });
   it("does not infer an answer from composer and navigation controls", () => {
     const doc = root(
       "<aside><p>Clip</p>" +

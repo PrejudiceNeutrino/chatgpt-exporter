@@ -63,6 +63,29 @@ function palette() {
   };
 }
 
+// Keep emphasis from dark themes readable on white paper.
+export function paperInk() {
+  const resolve = palette();
+  return (value: string) => {
+    const rgba = resolve(value);
+    if (!rgba || !rgba[3]) return;
+    const channels = rgba.slice(0, 3);
+    const neutral = Math.max(...channels) - Math.min(...channels) < 14;
+    if (neutral && luma(rgba) > 220 && rgba[3] > 0.9) return;
+    const scale = Math.min(1, (neutral ? 102 : 110) / luma(rgba));
+    return (
+      "#" +
+      channels
+        .map((v) =>
+          Math.round(v * scale)
+            .toString(16)
+            .padStart(2, "0"),
+        )
+        .join("")
+    );
+  };
+}
+
 function luma([r, g, b]: RGBA) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
@@ -137,6 +160,12 @@ function darkPanel(el: Element, color: ReturnType<typeof palette>) {
 }
 function paper(root: Element, gray: boolean) {
   const color = palette();
+  const viewBox = root
+    .getAttribute("viewBox")
+    ?.trim()
+    .split(/[ ,]+/)
+    .map(Number);
+  const height = viewBox?.[3] || number(root, "height");
   const nodes = [root, ...root.querySelectorAll("*")];
   for (const node of nodes) {
     // Changing alpha mask colors can change geometry, even with opacity intact.
@@ -151,12 +180,22 @@ function paper(root: Element, gray: boolean) {
       const light = luma(rgba);
       // Keep scientific fill colors and gradient stops intact. Adapt only
       // low-contrast annotations and bright neutral axes to light paper.
-      if (text && light > 145 && !darkPanel(node, color)) {
+      const bottomTick =
+        text &&
+        height > 0 &&
+        number(node, "y") >= (viewBox?.[1] || 0) + height * 0.91;
+      if (text && light > 145 && (bottomTick || !darkPanel(node, color))) {
         const scale = 86 / light;
+        if (bottomTick) node.setAttribute("fill-opacity", "1");
         node.setAttribute(
           key,
           draw(
-            [rgba[0] * scale, rgba[1] * scale, rgba[2] * scale, rgba[3]],
+            [
+              rgba[0] * scale,
+              rgba[1] * scale,
+              rgba[2] * scale,
+              bottomTick ? 1 : rgba[3],
+            ],
             gray,
           ),
         );

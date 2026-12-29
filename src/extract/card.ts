@@ -75,7 +75,20 @@ export function captureCard(el: Element): PrintCard | undefined {
     css.backgroundColor !== "transparent";
   const frame =
     parseFloat(css.borderTopWidth) > 0 || parseFloat(css.borderRadius) > 0;
-  if (!frame || (!painted && !parseFloat(css.borderTopWidth))) return;
+  // A collection often has no frame of its own. Keep sibling cards in
+  // their original grid instead of treating each value as a heading.
+  const group =
+    ["grid", "flex", "inline-grid"].includes(css.display) &&
+    el.children.length >= 2 &&
+    Array.from(el.children).filter((child) => {
+      const style = getComputedStyle(child);
+      return (
+        parseFloat(style.borderRadius) > 0 ||
+        parseFloat(style.borderTopWidth) > 0
+      );
+    }).length >= 2;
+  if (!group && (!frame || (!painted && !parseFloat(css.borderTopWidth))))
+    return;
   if (
     el.querySelectorAll("*").length > 1000 ||
     el.scrollWidth > el.clientWidth + 2 ||
@@ -100,6 +113,10 @@ export function captureCard(el: Element): PrintCard | undefined {
     if (c.display !== "inline" && c.width.endsWith("px")) style.width = c.width;
     if (parseFloat(c.borderRadius) && ["hidden", "clip"].includes(c.overflow))
       style.overflow = "clip";
+    // Empty tracks and fills have no intrinsic height after reconstruction.
+    const decoration =
+      !node.textContent?.trim() && !node.querySelector("img,svg,canvas,math");
+    if (decoration && c.height.endsWith("px")) style.height = c.height;
     if (node === el) style.margin = "0";
     if (node.matches(mathSelector)) {
       const visual = equationElement(node, () => {});
@@ -112,7 +129,7 @@ export function captureCard(el: Element): PrintCard | undefined {
       style.height = c.height;
       return { style, visual };
     }
-    if (node.matches('[aria-hidden="true"]')) return;
+    if (!decoration && node.matches('[aria-hidden="true"]')) return;
     if (node.matches("br"))
       return { style: { whiteSpace: "pre" }, children: ["\n"] };
     const children: (CardPart | string)[] = [];

@@ -42,6 +42,29 @@ try {
  <p>Inline colour <math><mi mathcolor="red">z</mi></math> retained.</p>
  <figure><svg class="curve" width="300" height="100" viewBox="0 0 300 100"><defs><marker id="tip" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><polygon points="0,0 4,2 0,4" fill="#148dcc"/></marker></defs><path d="M10 90 Q100 5 280 18"/><text x="120" y="70">Signal</text></svg><figcaption>Figure 1. Signal</figcaption></figure>
  </article><article data-turn="assistant"><h2>Measurement series</h2>
+ <p style="color:#00ff77">Verified result</p><p><span style="color:#ff4422">Failed result</span></p>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font:16px Arial">
+ <div style="border-radius:10px;background:#222;padding:12px">Constant A</div>
+ <div style="border-radius:10px;background:#222;padding:12px">Constant B</div>
+ <div style="grid-column:1/-1;background:#222;border-radius:10px;padding:12px">Completion
+ <div aria-hidden="true" style="background:#444;height:9px"><div style="height:100%;width:75%;background:#0499ff"></div></div></div></div>
+ <svg width="400" height="130" aria-label="Catalyst bars" viewBox="0 0 400 130">
+ ${["Control", "Catalyst A", "Catalyst B", "Catalyst C"]
+   .map(
+     (
+       name,
+       i,
+     ) => `<rect x="${i * 100 + 20}" y="${90 - 25 * i}" width="60" height="${15 + 25 * i}" fill="#215197"/>
+ ${
+   i === 3
+     ? '<text x="350" y="123" text-anchor="middle" fill="white" font-size="12">Catalyst C</text>'
+     : `<foreignObject x="${100 * i}" y="108" width="100" height="22"><div style="text-align:center;color:white;font:12px/20px Arial">${name}</div></foreignObject>`
+ }`,
+   )
+   .join("")}
+ </svg>
+ <canvas width="200" height="40" aria-label="Benchmark"></canvas>
+ <script>const c=document.querySelector("canvas").getContext("2d");c.fillStyle="#fff";c.fillText("Catalyst A",20,36)</script>
  <table><caption>Table 1. Readings</caption><thead><tr><th>Trial number</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></article></main>`;
   await browser.route("https://**/*", (r) =>
     r.request().url() === "https://chatgpt.com/c/validation"
@@ -59,6 +82,46 @@ try {
       .click(),
   ]);
   await editor.locator(".page-sheet").first().waitFor();
+  const divider = editor.getByRole("separator", {
+    name: "Settings panel width",
+  });
+  const sidebar = editor.locator("aside");
+  const more = sidebar.locator(".notice summary");
+  await more.click();
+  assert.ok(await sidebar.locator(".notice details").evaluate((el) => el.open));
+  await more.click();
+  const startWidth = (await sidebar.boundingBox()).width;
+  const handle = await divider.boundingBox();
+  await editor.mouse.move(handle.x + 2, handle.y + 180);
+  await editor.mouse.down();
+  await editor.mouse.move(handle.x + 102, handle.y + 180, { steps: 6 });
+  await editor.mouse.up();
+  assert.equal((await sidebar.boundingBox()).width, startWidth + 100);
+  assert.equal(
+    await editor.evaluate(() =>
+      Number(localStorage.getItem("export-sidebar-width")),
+    ),
+    startWidth + 100,
+  );
+  await divider.press("Home");
+  assert.equal((await sidebar.boundingBox()).width, 288);
+  await editor
+    .locator("aside summary")
+    .filter({ hasText: "Typography" })
+    .click();
+  const panel = editor.locator("aside .panel");
+  for (const key of ["Home", "End", "Enter"]) {
+    await divider.press(key);
+    assert.ok(
+      await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    );
+    await sidebar.screenshot({ path: "artifacts/sidebar-" + key + ".png" });
+  }
+  await editor
+    .locator("aside summary")
+    .filter({ hasText: "Typography" })
+    .click();
+  await panel.evaluate((el) => (el.scrollTop = 0));
   const cards = editor.locator(".paper .chat-card");
   const card = cards.first();
   const rounded = editor.locator('.paper pre[data-language="Plain text"]');
@@ -83,6 +146,80 @@ try {
   assert.match(
     await editor.locator(".choices .pair").first().innerText(),
     /\u2026/,
+  );
+  const chart = editor.locator('.paper img[alt="Catalyst bars"]');
+  const ticks = await chart.evaluate(async (img) => {
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = 400;
+    canvas.height = 130;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, 400, 130);
+    ctx.drawImage(img, 0, 0, 400, 130);
+    return [0, 1, 2, 3].map(
+      (i) =>
+        Array.from(ctx.getImageData(i * 100, 107, 100, 23).data).filter(
+          (v, k) => k % 4 === 0 && v < 175,
+        ).length,
+    );
+  });
+  assert.ok(
+    ticks.every((count) => count > 25),
+    "Missing bottom tick ink: " + ticks,
+  );
+  await chart.screenshot({ path: "artifacts/chart-labels.png" });
+  await editor.locator(".canvas").evaluate((el) => (el.scrollTop = 0));
+  assert.equal(
+    await editor
+      .locator(".paper .document-title")
+      .evaluate((el) => getComputedStyle(el).borderBottomStyle),
+    "solid",
+  );
+  assert.ok(
+    await editor
+      .locator(".choices .excerpt-fade")
+      .first()
+      .evaluate((el) => getComputedStyle(el).maskImage.includes("gradient")),
+  );
+  const grid = cards.filter({ hasText: "Constant A" });
+  await grid.waitFor();
+  const first = await grid.getByText("Constant A").boundingBox();
+  const second = await grid.getByText("Constant B").boundingBox();
+  assert.ok(second.x > first.x && second.y === first.y);
+  assert.ok(
+    await grid.evaluate((el) =>
+      [...el.querySelectorAll("div")].some(
+        (d) =>
+          d.style.backgroundColor === "rgb(4, 153, 255)" &&
+          d.offsetHeight === 9,
+      ),
+    ),
+  );
+  for (const [label, channel] of [
+    ["Verified result", 1],
+    ["Failed result", 0],
+  ]) {
+    const rgb = await editor
+      .locator(".paper")
+      .getByText(label, { exact: true })
+      .evaluate((el) => getComputedStyle(el).color.match(/\d+/g).map(Number));
+    assert.equal(rgb[channel], Math.max(...rgb));
+  }
+  assert.ok(
+    await editor
+      .locator('.paper img[alt="Benchmark"]')
+      .evaluate(async (img) => {
+        await img.decode();
+        const c = document.createElement("canvas").getContext("2d");
+        c.drawImage(img, 0, 0);
+        const pixels = c.getImageData(0, 0, 200, 40).data;
+        return (
+          pixels[3] === 255 &&
+          pixels[0] < 50 &&
+          pixels.some((v, i) => i % 4 === 0 && v > 180)
+        );
+      }),
   );
   await editor.getByText("Manual page breaks").click();
   await editor.getByText(/New page before Measurement/).click();
@@ -172,7 +309,10 @@ try {
     printBackground: true,
   });
   assert.equal((await PDFDocument.load(pdf)).getPageCount(), data.pages);
-  assert.ok(!pdf.toString("latin1").includes("/Subtype /Image"));
+  // Only the source canvas should be rasterized.
+  const raw = pdf.toString("latin1");
+  assert.equal(raw.split("/Subtype /Image").length - 1, 1);
+  assert.match(raw, /\/Subtype \/Image\s+\/Width 200\s+\/Height 40/);
   await editor.screenshot({ path: "artifacts/fidelity-editor.png" });
   await editor.getByRole("button", { name: "Word", exact: true }).click();
   for (const destination of ["Google Docs", "PDF", "Word"]) {
@@ -182,7 +322,14 @@ try {
     const scale = editor.getByLabel("Preview zoom");
     await scale.selectOption("1");
     assert.equal(await gap.inputValue(), "6");
-    assert.equal(await jump.evaluate((el) => el.offsetWidth), 34);
+    assert.ok(
+      await jump.evaluate(
+        (el) =>
+          el.offsetWidth < 30 &&
+          getComputedStyle(el).fontSize ===
+            getComputedStyle(el.nextElementSibling).fontSize,
+      ),
+    );
     const wheel = (deltaY) =>
       editor.locator(".canvas").evaluate(
         (el, deltaY) =>
@@ -221,6 +368,7 @@ try {
   await download.saveAs("artifacts/fidelity.docx");
   const files = unzipSync(readFileSync("artifacts/fidelity.docx"));
   const xml = strFromU8(files["word/document.xml"]);
+  assert.ok(xml.includes('<w:bottom w:val="single" w:color="B8C8D4"'));
   assert.match(xml, /<m:sty m:val="b"/);
   assert.match(xml, /<m:type m:val="skw"/);
   assert.equal(xml.match(/<m:eqArr>/g)?.length, 2);
@@ -230,7 +378,7 @@ try {
     await editor.locator("footer").innerText(),
   );
   const images = Object.keys(files).filter((n) => n.endsWith(".png"));
-  assert.equal(images.length, 4);
+  assert.equal(images.length, 6);
   const coloredParagraph = xml
     .split("</w:p>")
     .find((p) => p.includes("Inline colour"));
