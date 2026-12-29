@@ -117,13 +117,16 @@ try {
     await page.mouse.click(...point);
     await page.waitForTimeout(130);
   }
-  assert.deepEqual(
-    await query(function () {
+  const toolbarSize = () =>
+    query(function () {
       const bar = this.querySelector(".dock");
-      return [bar.offsetWidth, bar.offsetHeight];
-    }),
-    [179, 36],
-  );
+      return bar && [bar.offsetWidth, bar.offsetHeight];
+    });
+  // Response icons can mount before the toolbar finishes loading preferences.
+  const deadline = Date.now() + 4000;
+  while (!(await toolbarSize()) && Date.now() < deadline)
+    await page.waitForTimeout(50);
+  assert.deepEqual(await toolbarSize(), [179, 36]);
   await page.screenshot({ path: "artifacts/toolbar.png" });
   const scope = contexts.find(
     (c) =>
@@ -246,17 +249,17 @@ try {
     await tab.locator(".paper").waitFor();
     return tab;
   };
-  const buttons = page.locator(".clip + [data-exporter-ignore] .single button");
+  const buttons = page.locator(
+    "[data-message-id=a1] [data-exporter-response] .single button",
+  );
   assert.equal(await buttons.count(), 3);
   for (const button of await buttons.all())
     await button.click({ trial: true, timeout: 3000 });
   const controls = await page.locator(".actions").boundingBox();
   const icons = await buttons.first().boundingBox();
-  assert.ok(
-    Math.abs(icons.y + icons.height / 2 - controls.y - controls.height / 2) < 2,
-  );
+  assert.ok(icons.y + icons.height <= controls.y && controls.y - icons.y < 50);
   const edge = await page
-    .locator(".clip + [data-exporter-ignore] .single")
+    .locator("[data-message-id=a1] [data-exporter-response] .single")
     .evaluate(
       (el) =>
         el.getBoundingClientRect().right -
@@ -311,7 +314,7 @@ try {
     second.after(actions);
   });
   const alternate = page.locator(
-    ".alternate-actions + [data-exporter-ignore] .single",
+    "article:has(.alternate-actions) [data-exporter-response] .single",
   );
   await alternate.waitFor();
   const answer = await open(() => alternate.locator("button").nth(1).click());
@@ -454,6 +457,40 @@ try {
       ),
   );
   assert.ok(await sample.getByText("Landscape", { exact: true }).count());
+  await page.bringToFront();
+  // An unmarked answer with an embedded control group and a clipped native strip.
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML = `
+      <article><div class="answer"><div><button aria-label="Copy image">Copy</button><button>Save</button></div>
+      <p>Answer with a media card</p><p>Final paragraph</p></div>
+      <section style="height:32px;width:150px;overflow:hidden"><button aria-label="Copy response">Copy</button><button>Share</button></section></article>`;
+  });
+  const footer = page.locator(".answer .single");
+  await footer.waitFor();
+  await page
+    .locator(".answer [data-exporter-response]")
+    .evaluate((el) => el.remove());
+  await footer.waitFor();
+  const lastLine = await page.getByText("Final paragraph").boundingBox();
+  const strip = await page.locator("article section").boundingBox();
+  const bar = await footer.boundingBox();
+  assert.ok(
+    bar.y >= lastLine.y + lastLine.height && bar.y + bar.height <= strip.y,
+  );
+  assert.equal(await page.locator(".single button").count(), 3);
+  await page
+    .locator("article")
+    .screenshot({ path: "artifacts/response-footer.png" });
+  const recovered = await open(() =>
+    footer
+      .getByRole("button", { name: "Export this response to Word" })
+      .click(),
+  );
+  assert.match(
+    await recovered.locator(".paper").innerText(),
+    /Final paragraph/,
+  );
+  await recovered.close();
   await page.bringToFront();
   await page.evaluate(() => {
     document.querySelector("main").innerHTML =

@@ -40,7 +40,14 @@ export function actionRow(root: Element) {
 function responseRows(doc: Document) {
   const found = new Set<Element>();
   for (const button of doc.querySelectorAll(actionSelector)) {
-    if (button.closest(excluded + ",p,li,table")) continue;
+    if (button.closest(excluded + ",p,table")) continue;
+    const item = button.closest("li");
+    if (
+      item &&
+      !item.matches(turnSelector + ',[role="listitem"]') &&
+      !button.matches('[data-testid*="turn-action"]')
+    )
+      continue;
     const name = [
       button.getAttribute("aria-label"),
       button.getAttribute("title"),
@@ -53,7 +60,7 @@ function responseRows(doc: Document) {
     while (
       row &&
       row !== doc.body &&
-      !row.matches("main,article,section") &&
+      !row.matches("main,article") &&
       !row.querySelector(prose)
     ) {
       const actions = row.querySelectorAll(actionSelector);
@@ -92,11 +99,20 @@ function connectRows(doc: Document, roots: Element[]) {
       if (content) {
         if (
           content.closest(excluded) ||
-          content.querySelector("textarea,[contenteditable=true]") ||
-          groups.some((other) => content!.contains(other))
+          content.querySelector("textarea,[contenteditable=true]")
         )
           break;
         const candidate = content;
+        // A rich answer may have its own copy buttons or media controls.
+        // Only a separate conversation turn should prevent matching its footer.
+        if (
+          groups.some(
+            (other) =>
+              candidate.contains(other) &&
+              other.closest(turnSelector) !== row.closest(turnSelector),
+          )
+        )
+          break;
         const known = roots.filter(
           (el) => candidate.contains(el) || el.contains(candidate),
         );
@@ -134,7 +150,7 @@ function connectRows(doc: Document, roots: Element[]) {
         }
         const previous = rows.get(answer);
         if (previous && groups.includes(previous)) break;
-        rows.set(answer, row);
+        rows.set(answer, branch);
         break;
       }
       if (parent.matches(turnSelector + ',main,[role="main"]')) break;

@@ -355,67 +355,32 @@ function App() {
     }
   }
   useEffect(() => {
-    const mounted = new Map<
-      Element,
-      { anchor: HTMLElement; wrapper: HTMLElement; row?: Element }
-    >();
-    function align() {
-      for (const [root, { anchor, wrapper, row }] of mounted) {
-        const box = anchor.getBoundingClientRect();
-        const edge = Math.min(box.right, root.getBoundingClientRect().right);
-        const actions = row?.getBoundingClientRect();
-        const fits =
-          row &&
-          actions &&
-          actions.height > 0 &&
-          Array.from(row.querySelectorAll('button,[role="button"]')).every(
-            (button) =>
-              button.getBoundingClientRect().right + 8 <=
-              edge - wrapper.offsetWidth,
-          );
-        anchor.style.height = fits ? "0px" : "auto";
-        wrapper.style.right =
-          Math.max(
-            0,
-            Math.min(box.width - wrapper.offsetWidth, box.right - edge),
-          ) + "px";
-        wrapper.style.top = fits
-          ? actions.top + actions.height / 2 - box.top + "px"
-          : "0px";
-      }
-    }
-    const sizes = new ResizeObserver(align);
+    const mounted = new Map<Element, HTMLElement>();
     let queued = false;
     const scan = () => {
       queued = false;
-      const roots = messageElements(document);
-      for (const [root, { anchor, wrapper, row }] of mounted)
-        if (!roots.includes(root) || messageRole(root) !== "assistant") {
-          sizes.unobserve(root);
-          sizes.unobserve(wrapper);
-          if (row) sizes.unobserve(row);
-          anchor.remove();
-          mounted.delete(root);
-        }
-      for (const el of roots) {
-        if (messageRole(el) !== "assistant") continue;
-        const actions = actionRow(el);
-        // Keep our buttons outside narrow, clipped or hover-only action wrappers.
-        let branch = actions;
-        while (branch?.parentElement && !branch.parentElement.contains(el))
-          branch = branch.parentElement;
-        const existing = mounted.get(el);
-        const anchor = existing?.anchor ?? document.createElement("div");
-        const wrapper = existing?.wrapper ?? document.createElement("div");
-        anchor.dataset.exporterIgnore = "";
-        if (!existing) {
+      const answers = new Set(
+        messageElements(document).filter(
+          (el) => messageRole(el) === "assistant",
+        ),
+      );
+      for (const [el, anchor] of mounted) {
+        if (answers.has(el)) continue;
+        anchor.remove();
+        mounted.delete(el);
+      }
+      for (const el of answers) {
+        let anchor = mounted.get(el);
+        if (!anchor) {
+          anchor = document.createElement("div");
+          anchor.dataset.exporterIgnore = "";
+          anchor.dataset.exporterResponse = "";
           anchor.style.cssText =
-            "display:flex;justify-content:flex-end;align-items:center;width:100%;flex:none;overflow:visible;pointer-events:none;color:inherit";
+            "display:block!important;width:100%;min-height:38px;flex:none;grid-column:1/-1;clear:both;color:inherit;pointer-events:auto";
           const shadow = anchor.attachShadow({ mode: "open" });
           const style = document.createElement("style");
           style.textContent = ui + dock;
-          wrapper.style.cssText =
-            "position:relative;z-index:1;pointer-events:auto;flex:none";
+          const wrapper = document.createElement("div");
           wrapper.className = "ui single";
           shadow.append(style, wrapper);
           createRoot(wrapper).render(
@@ -434,19 +399,15 @@ function App() {
               ))}
             </>,
           );
-          sizes.observe(el);
-          sizes.observe(wrapper);
+          mounted.set(el, anchor);
         }
-        if (existing?.row !== actions) {
-          if (existing?.row) sizes.unobserve(existing.row);
-          if (actions) sizes.observe(actions);
-        }
-        mounted.set(el, { anchor, wrapper, row: actions });
-        if (branch) {
-          if (branch.nextElementSibling !== anchor) branch.after(anchor);
-        } else if (anchor.parentElement !== el) el.append(anchor);
+        // Reserve a real line under the answer, before any nested action strip.
+        // External strips already follow the answer in document order.
+        const before = actionRow(el);
+        if (before && el.contains(before)) {
+          if (before.previousElementSibling !== anchor) before.before(anchor);
+        } else if (el.lastElementChild !== anchor) el.append(anchor);
       }
-      align();
     };
     const observer = new MutationObserver(() => {
       if (!queued) {
@@ -455,10 +416,20 @@ function App() {
       }
     });
     scan();
-    observer.observe(document.body, { subtree: true, childList: true });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributeFilter: [
+        "data-message-author-role",
+        "data-turn",
+        "data-testid",
+        "aria-label",
+        "hidden",
+        "inert",
+      ],
+    });
     return () => {
       observer.disconnect();
-      sizes.disconnect();
     };
   }, []);
   if (!ready && !error) return null;

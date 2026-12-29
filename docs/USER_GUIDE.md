@@ -2,7 +2,7 @@
 
 ## Select content
 
-- Use the **G**, **W** or **PDF** icon on the right of the action row below an answer to preview just that answer. If the action row is unavailable, look directly beneath the response.
+- Use the **G**, **W** or **PDF** icon below the answer on the right to preview just that response. These icons sit on their own line above ChatGPT’s copy and feedback buttons.
 - The picker shows a prompt excerpt above each response excerpt. The checkbox selects the answer. **Include matching prompts** adds the corresponding questions to the document. **Unavailable** means the extension could not identify a loaded prompt for that answer.
 - Use the floating toolbar’s **G**, **W**, or **PDF** button to preview all loaded responses with that destination selected. The conversation icon opens the expanded response picker even when text is highlighted. If detection fails, click the outlined answer to preview that section or press Escape to cancel. Verify that the outline covers the intended content. Expand the response count for checkboxes, **Select all**, **Clear** and **Include matching prompts**.
 - Highlight part of one message first to use only that range. A blue dot indicates selected text. A selection that cuts through a rendered formula includes that whole formula. An explicitly highlighted prompt is itself the selected content. Clear a cross-message selection and use the checkboxes instead.
