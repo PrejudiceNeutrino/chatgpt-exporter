@@ -24,7 +24,6 @@ import { appendix, equationSources } from "./equations";
 import type { Block } from "./model";
 import "./ui.css";
 import "./editor.css";
-
 function excerpt(blocks: Block[]): string {
   return blocks
     .map((b) => {
@@ -245,7 +244,10 @@ function Editor({ snapshot }: { snapshot: Snapshot }) {
               placeholder="Enter a title"
             />
           </label>
-          <details className="scope" open={!!selection || !!focus}>
+          <details
+            className="scope"
+            open={!!selection || !!focus || !!snapshot.picker}
+          >
             <summary>
               {range
                 ? "Selected text"

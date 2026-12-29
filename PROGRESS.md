@@ -11,3 +11,4 @@
 0.1.1 adds alternate message detection, highlighted plain text fallback, per-response destination icons and a 149 by 30 floating toolbar. 46 tests and both synthetic browser suites passed. User live layout needs confirmation after Chrome reload.
 
 0.1.2 increases the floating toolbar to 179 × 36 CSS pixels. Chromium verified the dimensions. All 46 tests, both browser suites and archive verification passed.
+0.1.3 uses action rows to recover answers without message attributes, opens the response picker directly and anchors settings during destination toggles. Chromium checked alternate layouts and manual selection. Live user layout still needs confirmation.

@@ -158,6 +158,20 @@ try {
   await click(".gear");
   await page.screenshot({ path: "artifacts/settings.png" });
   await click(".settings details:last-child summary");
+  const panelPosition = () =>
+    query(function () {
+      const panel = this.querySelector(".pop");
+      const rect = panel.getBoundingClientRect();
+      return [rect.x, rect.y, panel.scrollTop];
+    });
+  await query(function () {
+    this.querySelector(".pop").scrollTop = 10000;
+  });
+  const beforeToggle = await panelPosition();
+  const toggleDocs = ".settings details:last-child input[type=checkbox]";
+  await click(toggleDocs);
+  assert.deepEqual(await panelPosition(), beforeToggle);
+  await click(toggleDocs);
   await query(function () {
     let input = this.querySelector(".settings details:last-child select");
     input.value = "image";
@@ -248,6 +262,28 @@ try {
   await first.getByText("Clear", { exact: true }).click();
   assert.equal(await first.locator(".paper").count(), 0);
   await first.close();
+  await page.bringToFront();
+  await page.evaluate(() => {
+    const second = document.querySelector('[data-turn="assistant"]');
+    second.removeAttribute("data-turn");
+    second.removeAttribute("data-message-id");
+    second.querySelector(".markdown").removeAttribute("class");
+    const actions = document.createElement("div");
+    actions.className = "alternate-actions";
+    actions.innerHTML =
+      '<button aria-label="Copy answer"></button><button aria-label="Good response"></button><button aria-label="Share"></button>';
+    second.after(actions);
+  });
+  await page.locator(".alternate-actions .single").waitFor();
+  const picker = await open(() => click('[aria-label="Choose responses"]'));
+  assert.equal(
+    await picker.locator("details.scope[open] .choices input").count(),
+    2,
+  );
+  await picker.locator(".choices input").first().uncheck();
+  assert.match(await picker.locator(".paper").innerText(), /Linear algebra/);
+  assert.doesNotMatch(await picker.locator(".paper").innerText(), /Calculus/);
+  await picker.close();
   await page.bringToFront();
   await page.evaluate(() => {
     const r = document.createRange();
@@ -355,6 +391,14 @@ try {
       ),
   );
   assert.ok(await sample.getByText("Landscape", { exact: true }).count());
+  await page.bringToFront();
+  await page.evaluate(() => {
+    document.querySelector("main").innerHTML =
+      "<div><p>First sentence</p><p>Second sentence</p></div>";
+  });
+  await click('[aria-label="Word"]');
+  const manual = await open(() => page.getByText("First sentence").click());
+  assert.match(await manual.locator(".paper").innerText(), /Second sentence/);
   assert.deepEqual(errors, []);
   assert.deepEqual(requests, []);
   console.log(

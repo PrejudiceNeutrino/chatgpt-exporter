@@ -2,8 +2,8 @@
 
 ## Select content
 
-- Use the **G**, **W** or **PDF** icon on the right of an answer?s action row to preview just that answer. If the action row is unavailable, look directly beneath the response.
-- Use the floating toolbar?s **G**, **W**, or **PDF** button to preview all loaded responses with that destination selected. The conversation icon opens the response picker in the editor. Expand the response count for checkboxes, **Select all**, **Clear** and **Include matching prompts**.
+- Use the **G**, **W** or **PDF** icon on the right of the action row below an answer to preview just that answer. If the action row is unavailable, look directly beneath the response.
+- Use the floating toolbar’s **G**, **W**, or **PDF** button to preview all loaded responses with that destination selected. The conversation icon opens the expanded response picker even when text is highlighted. If detection fails, click the outlined answer to preview that section or press Escape to cancel. Verify that the outline covers the intended content. Expand the response count for checkboxes, **Select all**, **Clear** and **Include matching prompts**.
 - Highlight part of one message first to use only that range. A blue dot indicates selected text. A selection that cuts through a rendered formula includes that whole formula. An explicitly highlighted prompt is itself the selected content. Clear a cross-message selection and use the checkboxes instead.
 - Review the count and preview. Scroll through long chats first. Messages removed by virtual scrolling, alternate branches, hidden responses, and content still streaming may be absent. Export in sections if necessary. The editor works from a snapshot. Reopen it for a later version.
 

@@ -3,11 +3,9 @@ import { equationElement, mathSelector, splitMath } from "./math";
 import { media } from "./media";
 export { mathSelector, readMath } from "./math";
 export { sanitizeSvg } from "./markup";
-
 const message =
   '[data-message-author-role="user"],[data-message-author-role="assistant"],[data-testid="user-message"],[data-testid="assistant-message"],[data-turn="assistant"],[data-turn="user"]';
-const fallback =
-  'main .markdown, [role="main"] .markdown, article .markdown, [data-testid^="conversation-turn-"] .markdown, main .user-message-bubble';
+const fallback = ".markdown,.prose,[data-message-content],.user-message-bubble";
 export function messageRole(el: Element): Turn["role"] {
   return el.matches(
     '[data-message-author-role="user"],[data-turn="user"],[data-testid="user-message"],.user-message-bubble',
@@ -23,14 +21,106 @@ const citation =
   '[data-testid*="citation"],[data-citation],.citation,[data-state] a[target="_blank"]';
 type InlineStyle = Omit<Extract<Inline, { type: "text" }>, "type" | "text">;
 type Heading = Extract<Block, { type: "heading" }>["level"];
-
 function hidden(el: Element) {
   return el.matches(controls) || (el as HTMLElement).style?.display === "none";
 }
-export const copySelector =
-  'button[data-testid="copy-turn-action-button"],button[aria-label="Copy response" i],button[aria-label="Copy" i]';
-export const turnSelector =
-  '[data-testid^="conversation-turn-"],article,[data-turn-id],section[data-turn]';
+const excluded =
+  'pre,code,nav,aside,form,[hidden],[inert],[role="dialog"],[contenteditable="true"],[data-exporter-ignore]';
+const actionSelector = 'button,[role="button"]';
+const prose =
+  "p,ol,ul,pre,table,math,h1,h2,h3,blockquote,.markdown,.prose,[data-message-content]";
+const turnSelector =
+  '[data-testid^="conversation-turn-"],article,[data-turn-id],[data-turn]';
+const rows = new WeakMap<Element, Element>();
+export function actionRow(root: Element) {
+  return rows.get(root);
+}
+function responseRows(doc: Document) {
+  const found = new Set<Element>();
+  for (const button of doc.querySelectorAll(actionSelector)) {
+    if (button.closest(excluded + ",p,li,table")) continue;
+    const name = [
+      button.getAttribute("aria-label"),
+      button.getAttribute("title"),
+      button.getAttribute("data-testid"),
+    ].join(" ");
+    const labeled =
+      /copy|good response|bad response|thumb|read aloud|feedback/i.test(name);
+    if (!labeled && !button.querySelector("svg")) continue;
+    let row = button.parentElement;
+    while (
+      row &&
+      row !== doc.body &&
+      !row.matches("main,article,section") &&
+      !row.querySelector(prose)
+    ) {
+      const actions = row.querySelectorAll(actionSelector);
+      if (actions.length >= 2 && (labeled || actions.length >= 4)) {
+        if (
+          !row.querySelector("textarea,input,[contenteditable=true]") &&
+          !Array.from(actions).some((a) =>
+            /edit (message|prompt)/i.test(a.getAttribute("aria-label") ?? ""),
+          )
+        )
+          found.add(row);
+        break;
+      }
+      row = row.parentElement;
+    }
+  }
+  return [...found].filter(
+    (row) =>
+      !Array.from(found).some((other) => other !== row && row.contains(other)),
+  );
+}
+function connectRows(doc: Document, roots: Element[]) {
+  const groups = responseRows(doc);
+  for (const row of groups) {
+    let branch = row;
+    while (branch.parentElement) {
+      const parent = branch.parentElement;
+      if (
+        parent.matches("body,html") ||
+        groups.some((other) => other !== row && parent.contains(other))
+      )
+        break;
+      const candidates = roots.filter(
+        (el) => parent.contains(el) || el === parent,
+      );
+      if (candidates.length) {
+        if (
+          candidates.length === 1 &&
+          messageRole(candidates[0]) === "assistant"
+        )
+          rows.set(candidates[0], row);
+        break;
+      }
+      let content = branch.previousElementSibling;
+      while (
+        content &&
+        !content.matches(prose) &&
+        !content.querySelector(prose)
+      )
+        content = content.previousElementSibling;
+      if (content) {
+        if (
+          content.matches(message + ",.user-message-bubble") ||
+          content.querySelector(message + ",.user-message-bubble") ||
+          content.closest(excluded) ||
+          content.querySelector("textarea,[contenteditable=true]")
+        )
+          break;
+        if (roots.some((el) => el.contains(content))) break;
+        const body = content.matches("p,h1,h2,h3,ul,ol,pre") ? parent : content;
+        roots.push(body);
+        rows.set(body, row);
+        break;
+      }
+      if (parent.matches(turnSelector + ',main,[role="main"]')) break;
+      branch = parent;
+    }
+  }
+}
 export function messageElements(doc: Document): Element[] {
   const roots = Array.from(
     doc.querySelectorAll(message + "," + fallback),
@@ -39,6 +129,8 @@ export function messageElements(doc: Document): Element[] {
       (el.matches(message)
         ? !el.querySelector(message)
         : !el.closest(message) &&
+          !el.querySelector(message) &&
+          !el.closest(excluded) &&
           !el.parentElement?.closest(fallback) &&
           !el.closest(
             'nav,aside,form,[contenteditable="true"],[role="dialog"]',
@@ -48,32 +140,13 @@ export function messageElements(doc: Document): Element[] {
       ) &&
       !hidden(el),
   );
-  for (const copy of doc.querySelectorAll(copySelector)) {
-    if (copy.closest("pre,code,nav,aside,form,[hidden],[data-exporter-ignore]"))
-      continue;
-    const turn = copy.closest(turnSelector);
-    if (
-      !turn ||
-      turn.querySelector(message) ||
-      turn.matches(message) ||
-      turn.querySelector(".user-message-bubble") ||
-      turn.closest('[aria-hidden="true"],[inert],[hidden]')
-    )
-      continue;
-    if (roots.some((root) => turn.contains(root) || root.contains(turn)))
-      continue;
-    const body =
-      turn.querySelector(
-        ".markdown,.prose,[data-message-id],[data-message-content]",
-      ) ?? turn;
-    if (body.querySelector("p,ol,ul,pre,table,math")) roots.push(body);
-  }
+  roots.forEach((root) => rows.delete(root));
+  connectRows(doc, roots);
   return roots.sort((a, b) => (a.compareDocumentPosition(b) & 4 ? -1 : 1));
 }
 export function messageId(el: Element, index: number) {
   return el.getAttribute("data-message-id") || "turn-" + index;
 }
-
 function href(el: Element) {
   const value = el.getAttribute("href");
   if (!value) return;
@@ -89,7 +162,6 @@ function href(el: Element) {
     /* Preserve the link label. */
   }
 }
-
 function styled(el: Element, style: InlineStyle) {
   const next = { ...style };
   if (el.matches("strong,b")) next.bold = true;
@@ -102,7 +174,6 @@ function styled(el: Element, style: InlineStyle) {
   if (el.matches(citation)) next.citation = true;
   return next;
 }
-
 function capture(root: Element, index: number, range?: Range): Turn {
   const warnings = new Set<string>();
   const warn = (value: string) => {
@@ -110,7 +181,6 @@ function capture(root: Element, index: number, range?: Range): Turn {
   };
   const role = messageRole(root);
   const includes = (node: Node) => !range || range.intersectsNode(node);
-
   // Traverse live nodes for both selection and whole-message extraction.
   // A partial selection in a rendered equation expands to the entire atom.
   function selectedText(node: Node): string {
@@ -129,7 +199,6 @@ function capture(root: Element, index: number, range?: Range): Turn {
     }
     return Array.from(node.childNodes, selectedText).join("");
   }
-
   function parse(parent: Element): Block[] {
     const blocks: Block[] = [];
     let pending: Inline[] = [];
@@ -309,7 +378,6 @@ function capture(root: Element, index: number, range?: Range): Turn {
   const blocks = parse(root);
   return { id: messageId(root, index), role, blocks, warnings: [...warnings] };
 }
-
 export function extractDocument(doc: Document): ExportDocument {
   const turns = messageElements(doc).map((root, index) => capture(root, index));
   return {
@@ -319,7 +387,45 @@ export function extractDocument(doc: Document): ExportDocument {
     turns,
   };
 }
-
+// A user can point to one block when automatic turn recognition fails.
+// Stop at the nearest prose group and never select the conversation shell.
+export function pointedAnswer(target: Element) {
+  if (
+    target.closest(
+      'button,a,nav,aside,form,[role="button"],[contenteditable=true],[data-exporter-ignore],.user-message-bubble,' +
+        message,
+    )
+  )
+    return;
+  const boundary = 'body,html,main,[role="main"],[role="log"]';
+  let node = target.closest(prose) ?? target;
+  if (node.matches(boundary)) return;
+  while (node.parentElement && !node.matches(turnSelector)) {
+    const parent = node.parentElement;
+    if (
+      parent.matches(boundary) ||
+      parent.querySelector(
+        message +
+          ',.user-message-bubble,textarea,button,[role="button"],[contenteditable=true]',
+      )
+    )
+      break;
+    if (parent.querySelectorAll(prose).length > 1) {
+      node = parent;
+      break;
+    }
+    if (parent.children.length > 1) break;
+    node = parent;
+  }
+  return node.textContent?.trim() ? node : undefined;
+}
+export function capturePointedAnswer(root: Element) {
+  const turn = capture(root, 0);
+  turn.warnings.push(
+    "Manually selected content. Check the response boundaries before exporting.",
+  );
+  return turn;
+}
 export function extractSelection(selection: Selection): Turn | undefined {
   if (selection.isCollapsed || selection.rangeCount !== 1) return;
   const range = selection.getRangeAt(0);

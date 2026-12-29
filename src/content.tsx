@@ -11,12 +11,13 @@ import {
 import {
   extractDocument,
   extractSelection,
+  pointedAnswer,
+  capturePointedAnswer,
   mathSelector,
   readMath,
   messageElements,
   messageRole,
-  copySelector,
-  turnSelector,
+  actionRow,
   messageId,
 } from "./extract";
 import {
@@ -30,7 +31,6 @@ import { Settings } from "./settings";
 import { equationPng } from "./copy";
 import ui from "./ui.css?inline";
 import dock from "./dock.css?inline";
-
 const pending = new Map<string, Snapshot>();
 chrome.runtime.onMessage.addListener((m, sender, respond) => {
   if (
@@ -178,7 +178,6 @@ function HoverCopy({ mode }: { mode: Preferences["copy"] }) {
     </div>
   );
 }
-
 function App() {
   const { prefs, save, error, ready } = usePrefs();
   const [open, toggle] = useState(false);
@@ -195,15 +194,15 @@ function App() {
   );
   const y = Math.max(6, Math.min(pos?.y ?? 68, viewport[1] - height - 9));
   const above = y > viewport[1] / 2;
-  const side =
-    x + width / 2 > viewport[0] / 2
-      ? { right: Math.min(0, x + width - Math.min(370, viewport[0] - 24) - 12) }
-      : {
-          left: Math.min(
-            0,
-            viewport[0] - x - Math.min(370, viewport[0] - 24) - 12,
-          ),
-        };
+  const panelWidth = Math.min(370, viewport[0] - 24);
+  const panelLeft = Math.max(
+    12,
+    Math.min(
+      viewport[0] - panelWidth - 12,
+      (pos?.x ?? viewport[0] - 201) + 179 - panelWidth,
+    ),
+  );
+  const side = { left: panelLeft - x };
   const offset = above ? { bottom: height + 5 } : { top: height + 5 };
   useEffect(() => {
     const scale = () => resize([innerWidth, innerHeight]);
@@ -233,11 +232,74 @@ function App() {
       chrome.runtime.onMessage.removeListener(action);
     };
   }, []);
-  async function launch(destination: Destination, root?: Element) {
+  const [pointing, setPointing] = useState<Destination>();
+  useEffect(() => {
+    if (!pointing) return;
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const outline = document.createElement("div");
+    outline.dataset.exporterIgnore = "";
+    outline.style.cssText =
+      "position:fixed;pointer-events:none;z-index:2147483644;outline:2px solid #70b2ff;background:#70b2ff14;border-radius:6px;display:none";
+    document.body.append(outline);
+    function cancel() {
+      setPointing(undefined);
+      show("");
+    }
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape") cancel();
+      },
+      options,
+    );
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        const target = e.target instanceof Element && pointedAnswer(e.target);
+        if (!target) {
+          outline.style.display = "none";
+          return;
+        }
+        const rect = target.getBoundingClientRect();
+        Object.assign(outline.style, {
+          display: "block",
+          left: rect.left + "px",
+          top: rect.top + "px",
+          width: rect.width + "px",
+          height: rect.height + "px",
+        });
+      },
+      options,
+    );
+    document.addEventListener(
+      "click",
+      (e) => {
+        if (!e.isTrusted || !(e.target instanceof Element)) return;
+        cancel();
+        const target = pointedAnswer(e.target);
+        if (!target) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        void launch(pointing, target, true, true);
+      },
+      options,
+    );
+    return () => {
+      controller.abort();
+      outline.remove();
+    };
+  }, [pointing]);
+  async function launch(
+    destination: Destination,
+    root?: Element,
+    picker = false,
+    manual = false,
+  ) {
     toggle(false);
     show("Preparing preview…");
     try {
-      const range = window.getSelection();
+      const range = picker ? null : window.getSelection();
       const selection =
         !root && range && !range.isCollapsed
           ? extractSelection(range)
@@ -245,15 +307,21 @@ function App() {
       if (!root && range && !range.isCollapsed && !selection)
         throw Error("Select text within one message or clear the selection.");
       const doc = extractDocument(document);
-      const focus = root
-        ? messageId(root, messageElements(document).indexOf(root))
-        : undefined;
-      if (!doc.turns.some((t) => t.role === "assistant") && !selection)
-        throw Error(
-          "No responses detected. Highlight the answer and click Word or PDF to export the selected text.",
+      if (manual && root) doc.turns = [capturePointedAnswer(root)];
+      const focus = manual
+        ? doc.turns[0].id
+        : root
+          ? messageId(root, messageElements(document).indexOf(root))
+          : undefined;
+      if (!doc.turns.some((t) => t.role === "assistant") && !selection) {
+        setPointing(destination);
+        show(
+          "Click an answer to preview the outlined content. Press Esc to cancel.",
         );
+        return;
+      }
       const key = crypto.randomUUID();
-      const snapshot = { doc, focus, selection, destination };
+      const snapshot = { doc, focus, selection, destination, picker };
       if (new Blob([JSON.stringify(snapshot)]).size > 56_000_000) {
         if (selection) doc.turns = [selection];
         else if (focus) {
@@ -280,23 +348,19 @@ function App() {
     }
   }
   useEffect(() => {
-    const mounted = new WeakMap<Element, HTMLElement>();
+    const mounted = new Map<Element, HTMLElement>();
     let queued = false;
     const scan = () => {
       queued = false;
-      for (const el of messageElements(document)) {
+      const roots = messageElements(document);
+      for (const [root, anchor] of mounted)
+        if (!roots.includes(root)) {
+          anchor.remove();
+          mounted.delete(root);
+        }
+      for (const el of roots) {
         if (messageRole(el) !== "assistant") continue;
-        const turn = el.closest(turnSelector) ?? el;
-        const copy = Array.from(turn.querySelectorAll(copySelector)).find(
-          (button) => !button.closest("pre,code"),
-        );
-        let row = copy?.parentElement;
-        while (row && row !== turn && row.querySelectorAll("button").length < 2)
-          row = row.parentElement;
-        const actions =
-          row && row !== turn && !row.querySelector("p,pre,article,.markdown")
-            ? row
-            : null;
+        const actions = actionRow(el);
         const parent = actions ?? el;
         const existing = mounted.get(el);
         if (existing?.parentElement === parent) continue;
@@ -392,11 +456,16 @@ function App() {
           aria-label="Choose responses"
           className={selected ? "hasSelection" : ""}
           onClick={(e) => {
-            if (e.isTrusted) void launch("Google Docs");
+            if (e.isTrusted)
+              void launch(
+                chrome.runtime.getManifest().oauth2 ? "Google Docs" : "Word",
+                undefined,
+                true,
+              );
           }}
         >
           <MessagesSquare />
-          {tip(selected ? "Export selection" : "Choose responses")}
+          {tip("Choose responses")}
         </button>
         <button
           aria-label="Move toolbar"
@@ -455,7 +524,11 @@ function App() {
           <div
             role="status"
             className="toast"
-            style={{ ...offset, ...side }}
+            style={{
+              ...offset,
+              left:
+                Math.max(12, Math.min(viewport[0] - 257, x + width - 245)) - x,
+            }}
             onClick={() => show("")}
           >
             {status || error}

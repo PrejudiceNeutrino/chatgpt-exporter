@@ -174,6 +174,7 @@ export function validateFormat(data: unknown): Format {
 export interface Snapshot {
   doc: ExportDocument;
   focus?: string;
+  picker?: boolean;
   selection?: Turn;
   destination: Destination;
 }
