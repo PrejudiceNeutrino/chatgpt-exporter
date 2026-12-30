@@ -54,7 +54,7 @@ const chart =
   curve((x) => -env(x), "#0d9488", "6 6") +
   curve((x) => env(x) * Math.cos(x / 19), "#2154c9") +
   "</svg>";
-const fixture =
+let fixture =
   '<meta charset="utf-8"><title>Damped oscillations</title><main><article data-message-author-role="user">Why does a spring eventually stop bouncing?</article><article data-message-author-role="assistant"><h2>How damping changes motion</h2><p>Friction removes energy from the spring. Each swing is smaller than the last, even when the time between peaks stays the same.</p>' +
   eq +
   "<figure>" +
@@ -103,6 +103,50 @@ try {
   await tab.mouse.move(0, 0);
   await tab.waitForTimeout(300);
   await tab.screenshot({ path: "docs/images/word.png" });
+  // Render a synthetic two-source interference intensity field as an embedded PNG.
+  const field = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1240;
+    canvas.height = 234;
+    const ctx = canvas.getContext("2d");
+    const pixels = ctx.createImageData(canvas.width, canvas.height);
+    for (let y = 0; y < canvas.height; y++)
+      for (let x = 0; x < canvas.width; x++) {
+        const a = Math.hypot(x - 465, y - 117),
+          b = Math.hypot(x - 775, y - 117);
+        const intensity = (1 + Math.cos(((a - b) * Math.PI) / 22)) / 2;
+        const v = intensity * Math.exp(-Math.abs(x - 620) / 520);
+        pixels.data.set(
+          [12 + 218 * v * v, 33 + 200 * v, 64 + 159 * Math.sqrt(v), 255],
+          4 * (y * canvas.width + x),
+        );
+      }
+    ctx.putImageData(pixels, 0, 0);
+    return canvas.toDataURL();
+  });
+  const math = (tex) => katex.renderToString(tex, { displayMode: true });
+  fixture = `<meta charset="utf-8"><title>Light and matter</title><main><article data-message-author-role="user">How do we describe light and matter?</article><article data-message-author-role="assistant">
+  <h2>Quantum dynamics</h2>
+  <p>The time-dependent Schr\u00f6dinger equation describes how a quantum state evolves.</p>
+  ${math(String.raw`i\hbar\frac{\partial\Psi}{\partial t}=\left[-\frac{\hbar^2}{2m}\nabla^2+V\right]\Psi`)}
+  <p>In a two-state basis, the Hamiltonian becomes a matrix.</p>
+  ${math(String.raw`i\hbar\frac{d}{dt}\begin{bmatrix}c_1\\c_2\end{bmatrix}=\begin{bmatrix}E_1&V\\V^*&E_2\end{bmatrix}\begin{bmatrix}c_1\\c_2\end{bmatrix}`)}
+  <figure><img alt="Simulated interference fringes" width="620" src="${field}"><figcaption>Two coherent sources. Bright fringes mark constructive interference.</figcaption></figure>
+  <h2>Photosynthesis</h2><p>Light supplies energy for the net reaction below.</p>
+  ${math(String.raw`6\mathrm{CO_2}+6\mathrm{H_2O}\xrightarrow{\text{light}}\mathrm{C_6H_{12}O_6}+6\mathrm{O_2}`)}
+  <table><thead><tr><th>Element</th><th>Reactant atoms</th><th>Product atoms</th></tr></thead><tbody>${["Carbon", "Hydrogen", "Oxygen"].map((name, i) => `<tr><td>${name}</td><td>${6 * (i + 1)}</td><td>${6 * (i + 1)}</td></tr>`).join("")}</tbody></table></article></main>`;
+  await page.reload();
+  await pdf.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const [science] = await Promise.all([
+    browser.waitForEvent("page"),
+    pdf.click(),
+  ]);
+  await science.setViewportSize({ width: 1200, height: 1080 });
+  await science.locator(".page-sheet table").waitFor();
+  await science.evaluate(() => document.fonts.ready);
+  await science.waitForTimeout(400);
+  await science.screenshot({ path: "docs/images/science.png" });
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

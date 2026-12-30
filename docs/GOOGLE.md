@@ -1,21 +1,47 @@
-# Google Docs setup and verification
+# Connect Google Docs
 
-Word and print export work without Google credentials. The local build only adds Google host access and Chrome identity permission when you supply a Google client ID.
+Only direct whole-document exports and Drive folder operations need this setup. Word, PDF and copying a supported equation into an existing Doc work without a Cloud project. Use a personal test project and an account you control. Managed accounts may require administrator approval.
 
-## Connect a development account
+## 1. Install and identify the extension
 
-1. Use a regular desktop Chrome profile signed in to the test account. From the project root, run `npm.cmd ci` and `npm.cmd run build`. In `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the project's **dist** directory. Copy the extension ID from its card.
-2. In [Google Cloud](https://console.cloud.google.com/), select or create a development project. Enable the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) and the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com) in that project.
-3. In **Google Auth Platform**, configure branding and audience. For an external app in testing, add the signed-in account under **Audience → Test users**. Under **Data Access**, add only `https://www.googleapis.com/auth/drive.file`. The [Docs batch API](https://developers.google.com/workspace/docs/api/reference/rest/v1/documents/batchUpdate) accepts this scope too.
-4. In [Clients](https://console.cloud.google.com/auth/clients), create a **Chrome Extension** OAuth client. Use the ID from step 1 as the **Item ID**. Copy the client ID ending in `.apps.googleusercontent.com`. See [Chrome's OAuth setup](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth).
-5. In the project root create the ignored file `.env.local`. Replace the placeholder with that ID.
+Follow the [source installation steps](../README.md#install-in-chrome) in a stable folder. Use desktop Chrome signed into the Google account you want to test. Open `chrome://extensions`, switch on **Developer mode** and copy the 32-letter **ID** under ChatGPT Exporter. Keep this tab open.
 
-   ```dotenv
-   GOOGLE_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com
-   ```
+## 2. Create a Google Cloud project
 
-6. Run `npm.cmd run build` again. In `chrome://extensions` reload the same unpacked extension, check its ID, then refresh ChatGPT and close any older export editors. If Chrome disables the extension pending approval, review the added permissions and re-enable it.
-7. Choose Google Docs in the export editor. Request folders or export to start interactive authorization. Review the account and scope before granting access.
+1. Sign in at [New project](https://console.cloud.google.com/projectcreate). Enter a name such as *My notes exporter*. Choose a location if required and click **Create**.
+2. In the top project selector choose that project. Check the selector each time you follow a link below.
+3. Open the [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) and click **Enable**. Repeat for the [Google Docs API](https://console.cloud.google.com/apis/library/docs.googleapis.com). **Manage** means the API is already enabled.
+
+## 3. Configure consent
+
+1. Open [Google Auth Platform](https://console.cloud.google.com/auth/overview). Choose **Get started** if prompted. In [Branding](https://console.cloud.google.com/auth/branding), enter an app name you will recognize and your support email.
+2. Choose **External** for a personal account. Provide a contact email, review the policy and finish creation. Leave publishing status at **Testing**.
+3. Open [Audience](https://console.cloud.google.com/auth/audience). Under **Test users**, click **Add users**, enter your exact Chrome account email and save.
+4. Open [Data Access](https://console.cloud.google.com/auth/scopes), then **Add or remove scopes**. Search for `drive.file` or manually enter `https://www.googleapis.com/auth/drive.file`. Select just that scope, click **Update** and save. Full Drive access is unnecessary.
+
+## 4. Register the Chrome client
+
+Open [Clients](https://console.cloud.google.com/auth/clients), click **Create client** and select **Chrome Extension**. Give it a descriptive name. Paste the extension ID from step 1 into **Item ID**. Create it and copy the **Client ID** ending in `.apps.googleusercontent.com`. A web client, API key or client secret will not work. See [Chrome OAuth instructions](https://developer.chrome.com/docs/extensions/how-to/integrate/oauth).
+
+## 5. Build your private copy
+
+In the directory containing package.json, create a local file from the template only if one does not already exist. In PowerShell run
+
+```powershell
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
+```
+
+Edit `.env.local` in a text editor. Replace the placeholder on this line with your client ID.
+
+```dotenv
+GOOGLE_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com
+```
+
+Save the file without a .txt suffix. Run `npm.cmd run build`. Look for **Google OAuth configured**. On `chrome://extensions`, click **Reload** on the same card, review the new permissions and confirm the ID still matches. Close old previews and refresh ChatGPT.
+
+## 6. Test with harmless content
+
+Use **Try sample** from the settings gear. Select **Google Docs**, choose **My Drive** and start the export. When Chrome asks, select the test account and verify the app name and file permission. Cancel if anything is unexpected. Open the new Doc, compare its text and equations against the preview and review export notes. Try **Editable LaTeX source** for a text comparison. See [Google consent guidance](https://developers.google.com/workspace/guides/configure-oauth-consent).
 
 Keep the unpacked directory path stable. If you already have a [public Chrome extension key](https://developer.chrome.com/docs/extensions/reference/manifest/key), you can set `EXTENSION_KEY` to the single-line public base64 value in `.env.local` **before** step 1. Recheck the ID after a move or key change. Never place private keys, OAuth client secrets, downloaded credentials or access tokens in the project. The client ID is visible in the configured local manifest. Keep configured builds out of source control.
 
@@ -79,6 +105,10 @@ Public [Docs discovery](https://docs.googleapis.com/$discovery/rest?version=v1) 
 | Subscript inside table | Correct cell and baseline | Pending |
 
 ## Troubleshooting
+
+- **Invalid OAuth client or wrong extension ID**. Compare the Chrome card ID with the client Item ID, check the Chrome Extension client type and rebuild after any change.
+- **Manifest missing or invalid**. Select the generated dist directory containing manifest.json. Check the build output for placeholders or malformed keys. Leave EXTENSION_KEY commented unless you have a valid public key. Do not edit generated files.
+- **Access blocked**. Check that the same account is listed under Test users and that both APIs and the consent settings belong to the client project.
 
 - **OAuth not configured** means the local manifest has no client ID. Rebuild and reload the directory you registered.
 - **Sign-in failure or 403** can indicate a different profile or Item ID, missing test-user access, a disabled API, an administrator restriction or missing write access to the folder.

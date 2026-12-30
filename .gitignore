@@ -3,6 +3,7 @@ dist/
 release/
 artifacts/
 .env*
+!.env.example
 *.local.*
 oauth*.json
 client_secret*

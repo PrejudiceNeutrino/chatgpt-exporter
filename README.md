@@ -2,9 +2,13 @@
 
 **Save a ChatGPT answer as a PDF, turn a conversation into editable notes, or copy a single equation into Word or Google Docs.** This desktop Chrome extension lets you choose what to keep and see the pages before you export.
 
+[MIT license](LICENSE) | [Privacy](PRIVACY.md) | [Google setup](docs/GOOGLE.md) | [Changes](CHANGELOG.md)
+
 [Install in Chrome](#install-in-chrome) · [Sample PDF](samples/science.pdf) · [Sample Word file](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
 
 ![PDF preview with a damped spring equation, a vector plot, two amplitude cards and a sidebar for choosing responses](docs/images/preview.png)
+
+ChatGPT Exporter is independently developed and unofficial. It is not affiliated with, endorsed by, or sponsored by OpenAI, Google, or Microsoft.
 
 ## Pick the output you need
 
@@ -36,6 +40,14 @@ Hover over a formula, choose an icon and press **Ctrl+V** where you want it.
 
 The [Google Docs test record](docs/DOCS-EQUATIONS.md) includes 174 verified editable examples, from fractions and derivatives to ions and isotopes. [Matrices, aligned rows and some labelled arrows](docs/DOCS-REJECTIONS.md) need another format. If **G** rejects an expression, your previous clipboard contents stay in place. Choose **Image** or **Code** before pasting.
 
+## From equations to a printable page
+
+The PDF below combines the time-dependent Schrödinger equation, a two-state matrix equation, a simulated interference image, the net photosynthesis reaction and a table checking the atom counts. Supported SVG plots such as the spring graph above stay vector in Chrome PDF output. Embedded PNGs keep their original resolution.
+
+![Light and matter in PDF preview with two equations, an interference pattern, photosynthesis and an atom balance table](docs/images/science.png)
+
+For editable math, try Word or copy a supported expression into an existing Google Doc. The 174 live checks cover **individual pastes**, including chemical notation. Direct whole-document Google export uses a different path. Automated tests simulate Google authorization and conversion. Review imported equations before relying on them.
+
 ## Make the document yours
 
 Drag the sidebar edge to give the settings more room. Double-click it to reset the width. Set fonts, spacing and margins once, then save a different default preset for each destination.
@@ -50,6 +62,8 @@ Drag the sidebar edge to give the settings more room. Double-click it to reset t
 *Screenshots show the installed extension in Chromium using a sample conversation. [Recreate them locally](scripts/screenshots.mjs) with `node scripts/screenshots.mjs` after building and installing Playwright Chromium.*
 
 ## Install in Chrome
+
+If you have a release ZIP, extract it and load the folder containing `manifest.json` in step 3. GitHub source ZIPs require the build steps below.
 
 This repository contains the source for a locally installed Chrome extension. Use desktop Chrome 120 or newer and Node.js 22.12 or later in the 22 series.
 
@@ -88,3 +102,9 @@ Run `node scripts/archive.mjs` after a build without OAuth settings to create a 
 [Architecture](docs/ARCHITECTURE.md) · [Supported formats and limitations](docs/COMPATIBILITY.md) · [Word validation](docs/WORD.md)
 
 </details>
+
+## Project information
+
+The original project code is available under the [MIT license](LICENSE). [Third-party licenses](THIRD_PARTY.md) apply to bundled libraries, fonts and icons. The license grants no trademark rights.
+
+[Contribute](CONTRIBUTING.md) | [Report a security issue](SECURITY.md) | [Publication checklist](docs/RELEASE.md)

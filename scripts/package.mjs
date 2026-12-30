@@ -67,6 +67,10 @@ const notices = await Promise.all(
       (await readFile("node_modules/" + name + "/LICENSE", "utf8")),
   ),
 );
+for (const file of ["NOTICES", "OFL-1.1", "Apache-2.0"]) {
+  notices.push(await readFile("licenses/" + file + ".txt", "utf8"));
+}
+await writeFile("dist/LICENSE.txt", await readFile("LICENSE"));
 await writeFile("dist/THIRD_PARTY.txt", notices.join("\n\n"));
 await build({
   entryPoints: ["src/content.tsx", "src/worker.ts"],

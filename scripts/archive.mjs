@@ -27,6 +27,7 @@ for (const path of [
   "content.js",
   "worker.js",
   "THIRD_PARTY.txt",
+  "LICENSE.txt",
   ...Object.values(manifest.icons),
 ])
   assert.ok(files[path]);

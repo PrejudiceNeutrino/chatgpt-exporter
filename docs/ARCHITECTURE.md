@@ -20,6 +20,6 @@ Capture traverses a restricted set of elements. The SVG and MathML filters rebui
 
 The Google adapter sends only the selected document to official API endpoints with browser-managed OAuth. Drive import strips the original URL and turn IDs. Creation is never automatically retried. A readback can detect missing content and report counts. It cannot verify equivalent equation semantics. See [Google setup](GOOGLE.md).
 
-## Functional reference
+## Development background
 
-The [reference listing](https://chromewebstore.google.com/detail/chatgpt-to-pdf/oibghjgooccojibfacdonaoipegckdeg) advertised full, single and selected response exports to Docs, Word and PDF. The installed 2.18.6 manifest declares MV3 content scripts on ChatGPT, a background worker, storage, downloads and Chrome identity permissions. Review was limited to those declarations, the listing and user-supplied screenshots. No private chats, proprietary source, bundled assets or paid capabilities were accessed. This implementation uses its own toolbar and adapter code.
+Early planning included a review of publicly advertised functionality, manifest declarations and user-provided screenshots. The extension implements its own interface and export adapters.

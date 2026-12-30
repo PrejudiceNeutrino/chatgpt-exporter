@@ -1,7 +1,7 @@
 # Project state
 ## 2026-12-29
 
-- Initialized empty main and set origin. No push. Reviewed installed 2.18.6 manifest and public listing. Defined a typed tree and permanent six-domain fixture before adapter work.
+- Initialized empty main and set origin. No push. Defined a typed tree and permanent six-domain fixture before adapter work.
 - Extraction, local OMML generation and the native Google adapters are integrated. Public discovery confirmed a pageless field. No account, credentials or private conversation was used.
 - Added the requested draggable charcoal toolbar, inline response controls, hover-only equation copy (source or PNG), selection and prompt controls, five presets, import/export and print preview.
 - Isolated testing identified a Word automation issue. Validating and rendering in a single legacy PowerShell process stalled with or without SVG. Run the Open XML SDK schema check separately from desktop Word automation. Clean Word sessions rendered both variants. Retain SVG plus high-resolution PNG.
