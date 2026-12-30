@@ -2,6 +2,9 @@
 
 **Save a ChatGPT answer as a PDF, turn a conversation into editable notes, or copy a single equation into Word or Google Docs.** This desktop Chrome extension lets you choose what to keep and see the pages before you export.
 
+> [!NOTE]
+> To export a whole document directly to Google Docs, [set up Google OAuth](docs/GOOGLE.md#connect-google-docs). Word and PDF exports and copying individual equations into an existing Google Doc work without this setup.
+
 [MIT license](LICENSE) | [Privacy](PRIVACY.md) | [Google setup](docs/GOOGLE.md) | [Changes](CHANGELOG.md)
 
 [Install in Chrome](#install-in-chrome) · [Sample PDF](samples/science.pdf) · [Sample Word file](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
