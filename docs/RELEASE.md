@@ -1,16 +1,17 @@
 # Publication checklist
 
-This is a private release candidate. Publication requires separate owner approval.
+[v0.2.15](https://github.com/PrejudiceNeutrino/chatgpt-exporter/releases/tag/v0.2.15) is the first public GitHub release. Download the packaged extension ZIP and its SHA-256 file from the release assets. This is an unpacked Chrome extension.
 
-- [ ] Decide whether to share the existing history, including author email and historical references, or retain this repository privately and publish a fresh reviewed snapshot in a separate repository. Check documentation links if the repository moves.
+## For each future release
+
 - [ ] Review product naming and trademark permissions, MIT ownership and third-party notices. Confirm attribution for new assets.
-- [ ] Enable private vulnerability reporting, confirm the security contact route and review repository access, workflows, issues and releases before changing visibility.
+- [ ] Enable private vulnerability reporting, confirm the security contact route and review repository access, workflows, issues and releases before publication.
 - [ ] In a fresh checkout without local configuration or OAuth environment variables, follow [the verification steps](../CONTRIBUTING.md). Check the screenshots with `node scripts/screenshots.mjs`. Inspect regenerated samples before replacing any tracked files.
 - [ ] Run `node scripts/archive.mjs`. Unzip and load the folder in a clean Chrome profile. Verify the manifest has no client, key, identity or Google host access. Check both license files. Scan history, staged tree and extracted archive, including metadata and images. Record the archive SHA-256.
 - [ ] Smoke-test Word and PDF, and review equation limitations. Keep real Google import marked unverified until a separate authorized test. Never ship the configured test build.
 - [ ] After approval, choose a release tag and attach the verified ZIP and checksum. Chrome Web Store submission is separate.
 
-## Candidate verification, 2026-12-29
+## v0.2.15 verification, 2026-12-29
 
 Version 0.2.15 passed type checking, lint, 565 automated tests, production build, all five browser suites and 186 offline clipboard cases in a separate checkout without local OAuth configuration. Pagination covered 40 cases and 120 PDF pages. Google APIs were simulated. The 174 live clipboard results are prior evidence, not a new live run.
 

@@ -2,12 +2,14 @@
 
 **Save a ChatGPT answer as a PDF, turn a conversation into editable notes, or copy a single equation into Word or Google Docs.** This desktop Chrome extension lets you choose what to keep and see the pages before you export.
 
+**[Download ChatGPT Exporter v0.2.15 for Chrome (ZIP)](https://github.com/PrejudiceNeutrino/chatgpt-exporter/releases/download/v0.2.15/chatgpt-exporter-0.2.15.zip)** | [Installation instructions](#install-in-chrome) | [SHA-256](https://github.com/PrejudiceNeutrino/chatgpt-exporter/releases/download/v0.2.15/chatgpt-exporter-0.2.15.zip.sha256)
+
 > [!NOTE]
 > To export a whole document directly to Google Docs, [set up Google OAuth](docs/GOOGLE.md#connect-google-docs). Word and PDF exports and copying individual equations into an existing Google Doc work without this setup.
 
 [MIT license](LICENSE) | [Privacy](PRIVACY.md) | [Google setup](docs/GOOGLE.md) | [Changes](CHANGELOG.md)
 
-[Install in Chrome](#install-in-chrome) · [Sample PDF](samples/science.pdf) · [Sample Word file](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
+[Sample PDF](samples/science.pdf) · [Sample Word file](samples/science.docx?raw=true) · [User guide](docs/USER_GUIDE.md)
 
 ![PDF preview with a damped spring equation, a vector plot, two amplitude cards and a sidebar for choosing responses](docs/images/preview.png)
 
@@ -66,9 +68,18 @@ Drag the sidebar edge to give the settings more room. Double-click it to reset t
 
 ## Install in Chrome
 
-If you have a release ZIP, extract it and load the folder containing `manifest.json` in step 3. GitHub source ZIPs require the build steps below.
+Use desktop Chrome 120 or newer. The release ZIP needs no Node.js or build tools.
 
-This repository contains the source for a locally installed Chrome extension. Use desktop Chrome 120 or newer and Node.js 22.12 or later in the 22 series.
+1. [Download the extension ZIP](https://github.com/PrejudiceNeutrino/chatgpt-exporter/releases/download/v0.2.15/chatgpt-exporter-0.2.15.zip) and extract it into a folder you plan to keep. The **Source code** archives on GitHub require a build.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Click **Load unpacked** and select the extracted folder containing `manifest.json`.
+4. Refresh [ChatGPT](https://chatgpt.com/). Open the toolbar gear and choose **Try sample**.
+
+To update, replace the files in that same folder, click **Reload** on the extension card and refresh ChatGPT. Export your custom presets before uninstalling.
+
+### Build from source
+
+For development or [direct Google Docs export](docs/GOOGLE.md), use Node.js 22.12 or later in the 22 series.
 
 1. Use **Code → Download ZIP** on GitHub and extract it, or clone the repository.
 2. Open PowerShell in the folder containing `package.json` and run

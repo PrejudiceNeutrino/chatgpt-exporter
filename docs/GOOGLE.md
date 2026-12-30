@@ -4,7 +4,7 @@ Only direct whole-document exports and Drive folder operations need this setup. 
 
 ## 1. Install and identify the extension
 
-Follow the [source installation steps](../README.md#install-in-chrome) in a stable folder. Use desktop Chrome signed into the Google account you want to test. Open `chrome://extensions`, switch on **Developer mode** and copy the 32-letter **ID** under ChatGPT Exporter. Keep this tab open.
+Follow the [source installation steps](../README.md#build-from-source) in a stable folder. Use desktop Chrome signed into the Google account you want to test. Open `chrome://extensions`, switch on **Developer mode** and copy the 32-letter **ID** under ChatGPT Exporter. Keep this tab open.
 
 ## 2. Create a Google Cloud project
 

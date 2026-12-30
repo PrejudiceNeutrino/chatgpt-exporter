@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.15 - public release candidate
+## [0.2.15](https://github.com/PrejudiceNeutrino/chatgpt-exporter/releases/tag/v0.2.15) - first public release
 
 - Export individual replies, selected passages or loaded conversations to Word, PDF or a new Google Doc.
 - Copy supported equations into Word and Google Docs. Preserve source and image alternatives.
